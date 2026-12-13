@@ -1,0 +1,83 @@
+"use client";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useAccount, useConfig, useSignTypedData, useSwitchChain, useWriteContract } from "wagmi";
+import { readContract, waitForTransactionReceipt } from "wagmi/actions";
+import { ARC_USDC } from "@/lib/chains";
+import { erc20Abi, gatewayMinterAbi } from "@/lib/abis";
+import { buildBurnIntent, burnIntentTypedData, submitTransfer, waitForAttestation } from "@/lib/gateway";
+import { initialPay, isUserRejection, payReducer } from "@/lib/payFlow";
+import { decodeRequest } from "@/lib/payload";
+import { useNetwork } from "@/lib/network";
+import { startListening } from "@/lib/sound";
+
+export const GAS_RESERVE = 10_000n; // 0.01 USDC: Arc gas is paid in USDC
+
+export function usePay() {
+  const [state, dispatch] = useReducer(payReducer, initialPay);
+  const { address, chainId } = useAccount();
+  const { network } = useNetwork();
+  const config = useConfig();
+  const { switchChainAsync } = useSwitchChain();
+  const { signTypedDataAsync } = useSignTypedData();
+  const { writeContractAsync } = useWriteContract();
+  const stopRef = useRef(null);
+  const [micOn, setMicOn] = useState(false);
+
+  const stopListening = useCallback(() => {
+    stopRef.current?.();
+    stopRef.current = null;
+    setMicOn(false);
+  }, []);
+  useEffect(() => stopListening, [stopListening]);
+
+  const listen = useCallback(async () => {
+    stopListening();
+    stopRef.current = await startListening((bytes) => {
+      const req = decodeRequest(bytes);
+      if (req) dispatch({ type: "HEARD", req });
+    });
+    setMicOn(true);
+    dispatch({ type: "LISTEN" });
+  }, [stopListening]);
+
+  const pay = useCallback(
+    async ({ path, sourceKey }) => {
+      const req = state.req;
+      dispatch({ type: "CONFIRM", network: network.id, path });
+      if (!req || req.network !== network.id) return;
+      stopListening();
+      const arc = network.arc;
+      try {
+        if (chainId !== arc.id) await switchChainAsync({ chainId: arc.id });
+        const arcBalance = await readContract(config, { chainId: arc.id, address: ARC_USDC, abi: erc20Abi, functionName: "balanceOf", args: [address] });
+        if (arcBalance < GAS_RESERVE) return dispatch({ type: "GAS_LOW" });
+        if (path === "direct" && arcBalance < req.amount + GAS_RESERVE) throw new Error("Not enough USDC in your Arc wallet");
+        dispatch({ type: "SWITCHED" });
+
+        let hash;
+        let t0;
+        if (path === "gateway") {
+          const intent = buildBurnIntent(network, { sourceKey, payer: address, recipient: req.to, value: req.amount, requestId: req.id });
+          const sig = await signTypedDataAsync(burnIntentTypedData(intent));
+          dispatch({ type: "SIGNED" });
+          const sent = await submitTransfer(network, intent, sig);
+          const att = sent.attestation && sent.signature ? sent : await waitForAttestation(network, sent.transferId);
+          dispatch({ type: "ATTESTED" });
+          hash = await writeContractAsync({ chainId: arc.id, address: network.gatewayMinter, abi: gatewayMinterAbi, functionName: "gatewayMint", args: [att.attestation, att.signature] });
+        } else {
+          hash = await writeContractAsync({ chainId: arc.id, address: ARC_USDC, abi: erc20Abi, functionName: "transfer", args: [req.to, req.amount] });
+        }
+        t0 = performance.now();
+        const receipt = await waitForTransactionReceipt(config, { chainId: arc.id, hash });
+        if (receipt.status !== "success") throw new Error("Transaction reverted");
+        dispatch({ type: "MINTED", txHash: hash, settledMs: Math.round(performance.now() - t0) });
+      } catch (e) {
+        if (isUserRejection(e)) dispatch({ type: "REJECTED" });
+        else dispatch({ type: "FAILED", message: e.shortMessage || e.message });
+      }
+    },
+    [state.req, network, chainId, address, config, switchChainAsync, signTypedDataAsync, writeContractAsync, stopListening],
+  );
+
+  return { state, dispatch, listen, stopListening, micOn, pay };
+}
