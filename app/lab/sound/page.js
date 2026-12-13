@@ -51,7 +51,7 @@ export default function SoundLab() {
   }
 
   return (
-    <main className="mx-auto min-h-screen max-w-md bg-black p-6 text-white">
+    <div>
       <h1 className="text-2xl font-bold">Sound lab</h1>
       <p className="mt-1 text-sm text-zinc-400">Phone A: Chirp. Phone B: Listen. Temporary test page.</p>
       <label className="mt-6 flex items-center gap-3 text-sm">
@@ -70,6 +70,6 @@ export default function SoundLab() {
           <li key={i}>{l}</li>
         ))}
       </ul>
-    </main>
+    </div>
   );
 }

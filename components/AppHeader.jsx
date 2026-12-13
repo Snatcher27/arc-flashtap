@@ -1,0 +1,27 @@
+"use client";
+import Link from "next/link";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { Zap } from "lucide-react";
+import { useNetwork } from "@/lib/network";
+import NetworkSwitch from "./NetworkSwitch";
+
+export default function AppHeader() {
+  const { network } = useNetwork();
+  return (
+    <header className="sticky top-0 z-40 border-b border-line bg-ink/90 backdrop-blur">
+      {network.id === "mainnet" && (
+        <div className="bg-red-600 py-1 text-center text-xs font-bold tracking-wide text-white">MAINNET · real USDC</div>
+      )}
+      <div className="mx-auto flex h-16 max-w-md items-center justify-between gap-2 px-4">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-lg font-bold">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-black"><Zap size={18} /></span>
+          FlashTap
+        </Link>
+        <div className="flex items-center gap-2">
+          <NetworkSwitch />
+          <ConnectButton chainStatus="none" showBalance={false} accountStatus="avatar" />
+        </div>
+      </div>
+    </header>
+  );
+}

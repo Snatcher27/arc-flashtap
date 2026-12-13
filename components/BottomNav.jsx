@@ -1,0 +1,33 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Ear, Home, QrCode, Store, Wallet } from "lucide-react";
+
+const TABS = [
+  { href: "/", label: "Home", Icon: Home },
+  { href: "/pay", label: "Pay", Icon: Ear },
+  { href: "/request", label: "Request", Icon: QrCode },
+  { href: "/merchant", label: "Merchant", Icon: Store },
+  { href: "/funds", label: "Funds", Icon: Wallet },
+];
+
+export default function BottomNav() {
+  const path = usePathname();
+  return (
+    <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">
+      <ul className="mx-auto grid max-w-md grid-cols-5">
+        {TABS.map(({ href, label, Icon }) => {
+          const active = href === "/" ? path === "/" : path?.startsWith(href);
+          return (
+            <li key={href}>
+              <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${active ? "text-accent" : "text-zinc-400"}`}>
+                <Icon size={22} />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
