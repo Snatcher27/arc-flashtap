@@ -1,0 +1,108 @@
+"use client";
+import { useState } from "react";
+import { useAccount } from "wagmi";
+import { useConnectModal } from "@rainbow-me/rainbowkit";
+import { chooseSource, maxFeeFor } from "@/lib/gateway";
+import { formatUsdc } from "@/lib/money";
+import { NETWORKS } from "@/lib/chains";
+import { useNetwork } from "@/lib/network";
+import { useGatewayBalances } from "@/hooks/useGatewayBalances";
+import { useUsdcBalances } from "@/hooks/useUsdcBalances";
+import { GAS_RESERVE } from "@/hooks/usePay";
+import AddressView from "./ui/AddressView";
+import Button from "./ui/Button";
+import Card from "./ui/Card";
+import Steps from "./ui/Steps";
+
+const FLOW = {
+  gateway: [["switching", "Switch to Arc"], ["signing", "Sign payment"], ["attesting", "Circle Gateway attests"], ["minting", "Mint USDC on Arc"]],
+  direct: [["switching", "Switch to Arc"], ["minting", "Send USDC on Arc"]],
+};
+const ORDER = ["switching", "signing", "attesting", "minting", "done"];
+
+function stepsFor(path, step) {
+  const at = ORDER.indexOf(step);
+  return FLOW[path].map(([key, label]) => {
+    const i = ORDER.indexOf(key);
+    return { label, state: i < at ? "done" : i === at ? "active" : "todo" };
+  });
+}
+
+export default function PayConfirm({ state, onPay, onBack }) {
+  const { req, step, error } = state;
+  const { address } = useAccount();
+  const { openConnectModal } = useConnectModal();
+  const { network } = useNetwork();
+  const gw = useGatewayBalances(address);
+  const wallet = useUsdcBalances(address);
+  const [picked, setPicked] = useState(null);
+
+  const busy = step !== "confirm";
+  const fee = maxFeeFor(req.amount);
+  const need = req.amount + fee;
+  const wrongNetwork = req.network !== network.id;
+  const choice = gw.balances ? chooseSource(gw.balances, req.amount) : null;
+  const options = [
+    ...Object.values(network.sources).map((s) => ({
+      id: `gw:${s.key}`, path: "gateway", sourceKey: s.key, label: `Gateway · ${s.name}`, balance: gw.balances?.[s.key] ?? 0n,
+      ok: (gw.balances?.[s.key] ?? 0n) >= need,
+    })),
+    { id: "direct", path: "direct", label: "Arc wallet", balance: wallet.balances.arc ?? 0n, ok: (wallet.balances.arc ?? 0n) >= req.amount + GAS_RESERVE },
+  ];
+  const fallback = choice?.ok ? `gw:${choice.sourceKey}` : options.find((o) => o.id === "direct" && o.ok)?.id ?? null;
+  const selected = options.find((o) => o.id === (picked ?? fallback) && o.ok) ?? null;
+
+  return (
+    <Card className="ft-pop">
+      <p className="text-sm text-zinc-400">Pay</p>
+      <p className="text-5xl font-bold tracking-tight">${formatUsdc(req.amount)}</p>
+      {req.note && <p className="mt-1 text-zinc-300">“{req.note}”</p>}
+      <p className="mt-4 mb-2 text-sm text-zinc-400">To this address. Check it matches the merchant&apos;s screen.</p>
+      <AddressView address={req.to} />
+
+      {wrongNetwork && (
+        <p className="mt-4 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300" role="alert">
+          This request is for {NETWORKS[req.network].label}. You are on {network.label}. Switch network at the top to pay it.
+        </p>
+      )}
+
+      {!address ? (
+        <Button className="mt-5 w-full" onClick={openConnectModal}>Connect wallet to pay</Button>
+      ) : busy ? (
+        <div className="mt-5">
+          <Steps steps={stepsFor(state.path, step)} />
+        </div>
+      ) : (
+        <>
+          <p className="mt-5 mb-2 text-sm text-zinc-400">Pay from</p>
+          <div className="space-y-2" role="radiogroup" aria-label="Pay from">
+            {options.map((o) => (
+              <button key={o.id} role="radio" aria-checked={selected?.id === o.id} disabled={!o.ok} onClick={() => setPicked(o.id)}
+                className={`flex min-h-12 w-full items-center justify-between rounded-2xl border px-4 text-left text-sm disabled:opacity-40 ${selected?.id === o.id ? "border-accent text-white" : "border-line text-zinc-300"}`}>
+                <span>{o.label}</span>
+                <span className="font-mono">${formatUsdc(o.balance)}</span>
+              </button>
+            ))}
+          </div>
+          {choice && !choice.ok && (
+            <p className="mt-3 text-sm text-amber-300">
+              {choice.reason === "split"
+                ? "Your Gateway total covers this, but no single chain holds enough. Deposit more on one chain, or pay from your Arc wallet."
+                : "Not enough in your Gateway balance. Add funds, or pay from your Arc wallet."}
+            </p>
+          )}
+          <p className="mt-3 text-xs text-zinc-500">
+            {selected?.path === "gateway"
+              ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
+              : "Network fee about $0.01, paid in USDC on Arc."}
+          </p>
+          {error && <p className="mt-3 text-sm text-red-400" role="alert">{error}</p>}
+          <Button className="mt-5 w-full" disabled={!selected || wrongNetwork} onClick={() => onPay(selected)}>
+            Pay ${formatUsdc(req.amount)}
+          </Button>
+          <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>Cancel</Button>
+        </>
+      )}
+    </Card>
+  );
+}
