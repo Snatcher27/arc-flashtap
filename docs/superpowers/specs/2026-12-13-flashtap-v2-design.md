@@ -11,7 +11,8 @@ microgrant**: the Arc team picks 4–5 builders per chapter and funds them. Judg
 So v2 must:
 - feel like nothing they have seen before (the owner's ask: "something nobody has thought of, that everyone likes"),
 - put a **Circle / Arc product at the centre** — this is a hard requirement from the owner, the main feature must be built on one,
-- be something a judge can actually run on testnet, not a slideshow.
+- be something a judge can actually run on testnet, not a slideshow,
+- survive a **live on-stage demo by the owner in front of the judges** (owner's answer) — two phones, a room that may be noisy.
 
 The chosen hook: **Sound Pay powered by Circle Gateway** — a merchant's phone "chirps" a payment request; the
 customer's phone hears it and pays from a *unified USDC balance across chains* (Circle Gateway), settling on Arc to the
@@ -66,9 +67,11 @@ native mobile apps, Voice Pay, claim links / custom contracts, Circle Modular Wa
 - **Bridge Kit**: npm `@circle-fin/bridge-kit` (1.17.x) with `@circle-fin/adapter-viem-v2`; wraps CCTP v2 for frontend use.
 - **ggwave** (npm 0.4.0, WASM, last published 2022) for data-over-sound; has Reed-Solomon error correction, audible and ultrasonic protocols, ~140-byte payload cap.
 - Browser mic access needs HTTPS and a user gesture; iOS Safari is the most restrictive — must be tested on a real iPhone and Android.
-- Gateway API CORS from the browser is unverified. If blocked, use thin Next.js route handlers as a pass-through proxy (stateless, no secrets, no DB) — allowed, since it deploys with the app on Vercel.
+- Gateway API **verified 2026-12-13**: `/v1/balances`, `/v1/info` answer without a key and send `access-control-allow-origin: *` (preflight for `POST /transfer` allowed) → the browser calls Gateway directly, **no proxy route**. `/v1/info` lists 13 testnet domains incl. Ethereum Sepolia `0`, Base Sepolia `6`, Avalanche Fuji `1`, Arbitrum Sepolia `3`, Arc Testnet `26` (USDC, EURC, cirBTC on Arc).
+- **Balances**: always read USDC via the ERC-20 `balanceOf` (6 decimals). Never use the native-balance hook for display — today's `app/wagmi.js` declares the native currency with 18 decimals while Circle's sample uses 6, so native reads risk a 10^12 error.
 - The current code: `app/page.js` and several components are bloated with hundreds of KB of whitespace; `SecurityCard.jsx` is empty. v2 rewrites the UI; only chain config / ABI bits are worth keeping.
-- Dev container note: this cloud session cannot currently reach `gateway-api-testnet.circle.com` (and docs sites); live end-to-end checks need those hosts allowed or must be done by the owner on their machine.
+- Testing: the dev session now reaches the Gateway API, Circle/Arc docs and testnet RPCs (personal environment `arc-flashtap`). `rpc.testnet.arc.network` was unreachable from the session proxy on 2026-12-13 — recheck; if it persists, find an alternative Arc RPC for dev. The **owner tests on 2 real phones (Android + iPhone if possible) whenever asked** — the plan should schedule a phone check at the end of every P0 step that touches mic, wallet or sound.
+- WalletConnect project ID: pending from the owner; until then build with injected/in-app wallets and wire RainbowKit so the ID is a one-env-var drop-in.
 
 ## 4. Approaches considered
 
@@ -94,11 +97,11 @@ Default chirp is **audible** (judges hear it; more reliable); ultrasonic is a to
 [ $5.00 ]  note: "Chai"
 [ 🔊 Chirp request ]   [ show QR ]
 → "Waiting for payment…" (pulsing)
-→ "✓ Paid $5.00 · from Base Sepolia via Gateway · 0.8s"   + confetti/sound + explorer link
+→ "✓ Paid $5.00 · from Base Sepolia via Gateway"   + confetti/sound + explorer link
 ```
-"Paid" must come from a real Arc event: a USDC `Transfer` to the merchant (Gateway mints show as transfers from the zero address) observed after the request was created, matching the requested amount (allow for the Gateway fee if it is taken from the value). The timer shown is request-created → event seen, measured on the merchant device.
+"Paid" must come from a real Arc event: a USDC `Transfer` to the merchant (Gateway mints show as transfers from the zero address) observed after the request was created, matching the requested amount (allow for the Gateway fee if it is taken from the value). **Timing honesty**: the "settled in X s" number is shown on the **payer's receipt** and means mint-tx submitted → confirmed on Arc. The merchant screen shows no speed number (its wall-clock would include the customer's wallet approval time and misrepresent Arc's speed).
 
-**Pay (customer)**: tap → mic listens (QR scan tab as fallback) → request card prefilled (merchant, amount, note) → choose source: Arc wallet (direct transfer) or Gateway balance (auto-pick the chain with enough balance, user can override) → wallet signs → progress steps (signed → attested → minted on Arc) → receipt.
+**Pay (customer)**: tap → mic listens (QR scan tab as fallback) → request card prefilled (merchant, amount, note) → confirm card **always shows the full recipient address** (plus contact name if saved); if more than one request was heard, show all of them and let the user pick; **never auto-pay** → choose source: Arc wallet (direct transfer) or Gateway balance (auto-pick the chain with enough balance, user can override) → wallet signs → progress steps (signed → attested → minted on Arc) → receipt.
 
 **Request**: amount + note → shows chirp button, QR, and copyable `/pay` link — all three carry the same payload.
 
@@ -117,13 +120,15 @@ Default chirp is **audible** (judges hear it; more reliable); ultrasonic is a to
 - **Fee**: the merchant receives exactly the requested amount; the Gateway fee is paid by the payer and shown on their confirm screen. "Paid $5.00" means $5.00 arrived. (If testing shows Gateway deducts the fee from `value`, the payer's intent is grossed up so the merchant still gets exactly $5.00.)
 - **Strict per-request match**: for Gateway pays, the burn intent's `salt` embeds the request id; the merchant decodes the `gatewayMint` call data on Arc (attestation contains the TransferSpec) to match the request id and read `sourceDomain` ("from Base Sepolia"). Direct Arc transfers fall back to exact amount + recipient + after-request-time matching.
 - **Judges self-serve**: judges can deposit on Arc Testnet (fast finality) and pay Arc→Arc via Gateway; cross-chain deposits (Base Sepolia / Fuji) are supported with an honest "waiting for finality" state. One person can be merchant and customer on two devices/tabs, even with the same wallet.
+- **Gas preflight**: the payer's wallet calls `gatewayMint` on Arc (`destinationCaller` = zero), so before asking for any signature the app checks the payer has enough Arc USDC for gas (~0.01). If not, it stops with a clear message + Arc faucet link — a payer with funds only on Base Sepolia must not end up with a signed intent and a stuck "Waiting…" merchant screen. The owner's demo wallets are pre-funded on Arc for gas.
+- **Stage demo kit** (because the demo is live): pre-funded demo wallets (Gateway balance on Base Sepolia + Arc gas), a rehearsal checklist, chirp volume / protocol tuned for a noisy room, and QR as the instant fallback if sound fails on stage.
 - **Phones**: support both the wallet's in-app browser and Safari/Chrome + WalletConnect; if the in-app browser blocks the mic, the request opens via QR / `/pay` link instead. Prompts are minimised (chain switch only when needed).
 
 ## 7. Left to the builder
 
 - Exact project structure, component breakdown, state management, test setup.
-- Whether payer or merchant calls `gatewayMint` (default: payer's wallet does it, `destinationCaller` = zero), and `maxFee` policy (sample: 10% under 10 USDC, else 2.01 USDC cap).
-- Source of chain history (explorer API vs. RPC logs), and whether a proxy route is needed for it or for Gateway.
+- `maxFee` policy (sample: 10% under 10 USDC, else 2.01 USDC cap).
+- Source of chain history (explorer API vs. RPC logs).
 - ggwave protocol choice and volume; payload encoding details.
 - Visual design details within "mobile-first, dark, consistent, premium" — keep FlashTap's yellow accent unless it fights the new design.
 - Mainnet readiness is config-only, not tested.
