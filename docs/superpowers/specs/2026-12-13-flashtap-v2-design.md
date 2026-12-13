@@ -55,8 +55,8 @@ native mobile apps, Voice Pay, claim links / custom contracts, Circle Modular Wa
 ## 3. Constraints and known facts
 
 - Stack stays: Next.js 15 App Router, React 18, wagmi 2 / viem 2, RainbowKit 2, Tailwind 4 (all already in package.json). Plain JS (repo is JS today).
-- Arc Testnet: chain id `5042002`, RPC `https://rpc.testnet.arc.network`, USDC `0x3600000000000000000000000000000000000000` (ERC-20 interface, 6 decimals; gas is paid in USDC).
-  Explorer: repo uses `https://testnet.arcscan.app`; Circle's sample uses `https://explorer.arc.testnet.circle.com` — builder to verify which one serves the API used for history.
+- Arc Testnet: chain id `5042002`, RPC **`https://rpc.testnet.arc.io`** (the old `rpc.testnet.arc.network` no longer resolves — verified 2026-12-13), USDC `0x3600000000000000000000000000000000000000` (ERC-20 interface, 6 decimals; gas is paid in USDC).
+  Explorer: **`https://explorer.testnet.arc.io`** (Blockscout; `/api/v2/stats` answers 200). Verified on 2026-12-13 via the new RPC: USDC `decimals()` = 6, GatewayMinter is deployed on Arc.
 - **Gateway (testnet)** — from Circle's official sample `circlefin/arc-multichain-wallet` (`lib/circle/gateway-sdk.ts`):
   - API base `https://gateway-api-testnet.circle.com/v1` — `POST /balances`, `POST /transfer`, `GET /transfers/{id}`, `GET /info`. Sample calls them with **no API key**.
   - GatewayWallet `0x0077777d7EBA4688BDeF3E311b846F25870A19B9`, GatewayMinter `0x0022222ABE238Cc2C7Bb1f21003F0a260052475B` (same on all chains).
@@ -70,7 +70,7 @@ native mobile apps, Voice Pay, claim links / custom contracts, Circle Modular Wa
 - Gateway API **verified 2026-12-13**: `/v1/balances`, `/v1/info` answer without a key and send `access-control-allow-origin: *` (preflight for `POST /transfer` allowed) → the browser calls Gateway directly, **no proxy route**. `/v1/info` lists 13 testnet domains incl. Ethereum Sepolia `0`, Base Sepolia `6`, Avalanche Fuji `1`, Arbitrum Sepolia `3`, Arc Testnet `26` (USDC, EURC, cirBTC on Arc).
 - **Balances**: always read USDC via the ERC-20 `balanceOf` (6 decimals). Never use the native-balance hook for display — today's `app/wagmi.js` declares the native currency with 18 decimals while Circle's sample uses 6, so native reads risk a 10^12 error.
 - The current code: `app/page.js` and several components are bloated with hundreds of KB of whitespace; `SecurityCard.jsx` is empty. v2 rewrites the UI; only chain config / ABI bits are worth keeping.
-- Testing: the dev session now reaches the Gateway API, Circle/Arc docs and testnet RPCs (personal environment `arc-flashtap`). `rpc.testnet.arc.network` was unreachable from the session proxy on 2026-12-13 — recheck; if it persists, find an alternative Arc RPC for dev. The **owner tests on 2 real phones (Android + iPhone if possible) whenever asked** — the plan should schedule a phone check at the end of every P0 step that touches mic, wallet or sound.
+- Testing: the dev session now reaches the Gateway API, Circle/Arc docs and testnet RPCs (personal environment `arc-flashtap`). Arc moved to the `arc.io` domain; the new RPC and explorer are reachable from the dev session. The **owner tests on 2 real phones (Android + iPhone if possible) whenever asked** — the plan should schedule a phone check at the end of every P0 step that touches mic, wallet or sound.
 - WalletConnect (Reown) project ID: provided by the owner (existing Arc FlashTap project); read from `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (`.env.local` locally, Vercel env in deploy). Not a secret.
 
 ## 4. Approaches considered
