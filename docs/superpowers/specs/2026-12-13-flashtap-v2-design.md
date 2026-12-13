@@ -71,7 +71,7 @@ native mobile apps, Voice Pay, claim links / custom contracts, Circle Modular Wa
 - **Balances**: always read USDC via the ERC-20 `balanceOf` (6 decimals). Never use the native-balance hook for display — today's `app/wagmi.js` declares the native currency with 18 decimals while Circle's sample uses 6, so native reads risk a 10^12 error.
 - The current code: `app/page.js` and several components are bloated with hundreds of KB of whitespace; `SecurityCard.jsx` is empty. v2 rewrites the UI; only chain config / ABI bits are worth keeping.
 - Testing: the dev session now reaches the Gateway API, Circle/Arc docs and testnet RPCs (personal environment `arc-flashtap`). `rpc.testnet.arc.network` was unreachable from the session proxy on 2026-12-13 — recheck; if it persists, find an alternative Arc RPC for dev. The **owner tests on 2 real phones (Android + iPhone if possible) whenever asked** — the plan should schedule a phone check at the end of every P0 step that touches mic, wallet or sound.
-- WalletConnect project ID: pending from the owner; until then build with injected/in-app wallets and wire RainbowKit so the ID is a one-env-var drop-in.
+- WalletConnect (Reown) project ID: provided by the owner (existing Arc FlashTap project); read from `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (`.env.local` locally, Vercel env in deploy). Not a secret.
 
 ## 4. Approaches considered
 
