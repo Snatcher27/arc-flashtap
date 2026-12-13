@@ -43,7 +43,7 @@ P2 — if time allows (in this order)
 
 Wrap-up (reserve the last ~3 days): README rewrite, judge quick-start page (faucet links, two-phone demo steps), demo video script, Vercel deploy.
 
-**Non-goals**: mainnet (keep chain config in one place so mainnet is a later config change), a database or user accounts,
+**Non-goals**: a database or user accounts,
 native mobile apps, Voice Pay, claim links / custom contracts, Circle Modular Wallets (Arc support unconfirmed).
 
 **Anti-goals (would be a failure even if it "works")**
@@ -72,6 +72,29 @@ native mobile apps, Voice Pay, claim links / custom contracts, Circle Modular Wa
 - The current code: `app/page.js` and several components are bloated with hundreds of KB of whitespace; `SecurityCard.jsx` is empty. v2 rewrites the UI; only chain config / ABI bits are worth keeping.
 - Testing: the dev session now reaches the Gateway API, Circle/Arc docs and testnet RPCs (personal environment `arc-flashtap`). Arc moved to the `arc.io` domain; the new RPC and explorer are reachable from the dev session. The **owner tests on 2 real phones (Android + iPhone if possible) whenever asked** — the plan should schedule a phone check at the end of every P0 step that touches mic, wallet or sound.
 - WalletConnect (Reown) project ID: provided by the owner (existing Arc FlashTap project); read from `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` (`.env.local` locally, Vercel env in deploy). Not a secret.
+
+## 3b. Testnet **and** Mainnet (owner requirement, added 2026-12-13)
+
+The app must work on both Arc Testnet and Arc Mainnet (public since 2026-09-16). Verified from the dev session on 2026-12-13:
+
+| | Testnet | Mainnet |
+|---|---|---|
+| Arc chain id | `5042002` | `5042` (`0x13b2`) |
+| Arc RPC | `https://rpc.testnet.arc.io` | `https://rpc.mainnet.arc.io` (public, answers) |
+| Explorer | `https://explorer.testnet.arc.io` (Blockscout API works) | `https://explorer.arc.io` (API returned 403 → use RPC `getLogs` for history) |
+| Arc USDC | `0x3600…0000`, 6 decimals | same address, 6 decimals |
+| Gateway API | `https://gateway-api-testnet.circle.com/v1` | `https://gateway-api.circle.com/v1` (no key, CORS `*`) |
+| GatewayWallet | `0x0077777d7EBA4688BDeF3E311b846F25870A19B9` | `0x77777777Dcc4d5A8B6E418Fd04D8997ef11000eE` |
+| GatewayMinter | `0x0022222ABE238Cc2C7Bb1f21003F0a260052475B` | `0x2222222d7164433c4C09B0b0D809a9b52C04C205` (deployed on Arc) |
+| Gateway sources in app | Arc (26), Base Sepolia (6), Avalanche Fuji (1) | Arc (26), Base (6, USDC `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913`) |
+| Bridge Kit "Add funds" | Ethereum Sepolia → Arc | Ethereum → Arc |
+
+Rules:
+- **One deployment, in-app network switch** (Testnet / Mainnet), remembered in `localStorage`, **default Testnet** (judges and demos use testnet). Every address, URL and chain list comes from one per-network config object; no address is hard-coded anywhere else.
+- **Mainnet = real money**: a persistent red "MAINNET · real USDC" badge in the header, an extra line on every confirm screen, faucet links hidden, and the switch to Mainnet asks for confirmation once.
+- Request payloads (chirp / QR / link) carry the network, and the payer's app refuses (with a clear message) to pay a request from the other network — a testnet chirp must never trigger a mainnet payment.
+- Mainnet is tested by the owner with small real amounts (~$5 USDC on Arc + ~$5 on Base for one Gateway pay, plus fees); this is the owner's money, so mainnet checks are few and scheduled.
+- Known limit: native-USDC transfers on Arc emit no ERC-20 `Transfer` log, so a payment sent as a native transfer by another app will not be detected by Merchant mode or the activity feed. FlashTap itself always pays via the ERC-20 `transfer` or Gateway mint.
 
 ## 4. Approaches considered
 
@@ -131,4 +154,3 @@ Default chirp is **audible** (judges hear it; more reliable); ultrasonic is a to
 - Source of chain history (explorer API vs. RPC logs).
 - ggwave protocol choice and volume; payload encoding details.
 - Visual design details within "mobile-first, dark, consistent, premium" — keep FlashTap's yellow accent unless it fights the new design.
-- Mainnet readiness is config-only, not tested.
