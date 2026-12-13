@@ -1,0 +1,129 @@
+# FlashTap v2 — Design
+
+Date: 2026-12-13 · Deadline: **2026-12-31** (submission)
+
+## 1. Intent and why
+
+FlashTap is a USDC payments web app on Arc Testnet. Today it is a single page that sends USDC on Arc,
+shows a receive QR and keeps a browser-only history. The owner is entering it for the **Arc regional-chapter
+microgrant**: the Arc team picks 4–5 builders per chapter and funds them. Judges will look at it and try it.
+
+So v2 must:
+- feel like nothing they have seen before (the owner's ask: "something nobody has thought of, that everyone likes"),
+- put a **Circle / Arc product at the centre** — this is a hard requirement from the owner, the main feature must be built on one,
+- be something a judge can actually run on testnet, not a slideshow.
+
+The chosen hook: **Sound Pay powered by Circle Gateway** — a merchant's phone "chirps" a payment request; the
+customer's phone hears it and pays from a *unified USDC balance across chains* (Circle Gateway), settling on Arc to the
+merchant in about a second. Bridge Kit (CCTP) is the second Circle product, used to bring funds onto Arc.
+
+## 2. Goals, non-goals, anti-goals
+
+**Goals (in priority order — build top-down, each tier must be demo-ready before the next starts)**
+
+P0 — the hero (must ship)
+1. **Sound Pay**: data-over-sound payment request (address + amount + note + request id) between two browsers. QR of the same request as fallback.
+2. **Gateway pay**: customer pays a heard/scanned request from their Gateway unified balance (any supported chain) → minted on Arc to the merchant.
+3. **Merchant mode**: enter amount → chirp → screen waits → live "✓ Paid $X from Base Sepolia in 0.8s".
+4. **Unified balance**: show Gateway balance per chain + total; deposit USDC into Gateway from Arc Testnet / Base Sepolia / Avalanche Fuji.
+
+P1 — make it a complete, beautiful app
+5. Full redesign: mobile-first, dark, one consistent design system; home with balance card + Send / Request / Scan / Merchant actions.
+6. **Add funds via Bridge Kit**: bridge USDC from Ethereum Sepolia (and other Bridge-Kit testnet chains) to Arc.
+7. **Real activity feed** from chain (incoming + outgoing on Arc), replacing localStorage-only history.
+8. **Request link**: `/pay?…` link + QR carrying the same payload as the chirp; opens prefilled.
+9. Direct send on Arc (today's feature, rebuilt), with balance check and a confirm sheet; proper inline errors, no `alert()`.
+10. Multi-wallet connect via RainbowKit (already a dependency, unused today).
+
+P2 — if time allows (in this order)
+11. Contacts / address book (local).
+12. Batch payout (pay many addresses, e.g. CSV paste).
+13. Split bill (total ÷ people → one request link/chirp per person, local tracking).
+
+Wrap-up (reserve the last ~3 days): README rewrite, judge quick-start page (faucet links, two-phone demo steps), demo video script, Vercel deploy.
+
+**Non-goals**: mainnet (keep chain config in one place so mainnet is a later config change), a database or user accounts,
+native mobile apps, Voice Pay, claim links / custom contracts, Circle Modular Wallets (Arc support unconfirmed).
+
+**Anti-goals (would be a failure even if it "works")**
+- The live demo breaks on stage because of a server we run or a flaky step with no fallback.
+- Anything faked: a "Paid" screen that is not driven by a real on-chain event, mocked balances, etc.
+- A judge needs more than wallet + faucet to try it.
+- Circle products bolted on as a side page instead of being the payment path itself.
+
+## 3. Constraints and known facts
+
+- Stack stays: Next.js 15 App Router, React 18, wagmi 2 / viem 2, RainbowKit 2, Tailwind 4 (all already in package.json). Plain JS (repo is JS today).
+- Arc Testnet: chain id `5042002`, RPC `https://rpc.testnet.arc.network`, USDC `0x3600000000000000000000000000000000000000` (ERC-20 interface, 6 decimals; gas is paid in USDC).
+  Explorer: repo uses `https://testnet.arcscan.app`; Circle's sample uses `https://explorer.arc.testnet.circle.com` — builder to verify which one serves the API used for history.
+- **Gateway (testnet)** — from Circle's official sample `circlefin/arc-multichain-wallet` (`lib/circle/gateway-sdk.ts`):
+  - API base `https://gateway-api-testnet.circle.com/v1` — `POST /balances`, `POST /transfer`, `GET /transfers/{id}`, `GET /info`. Sample calls them with **no API key**.
+  - GatewayWallet `0x0077777d7EBA4688BDeF3E311b846F25870A19B9`, GatewayMinter `0x0022222ABE238Cc2C7Bb1f21003F0a260052475B` (same on all chains).
+  - Domains: Avalanche Fuji `1`, Base Sepolia `6`, Arc Testnet `26`. USDC: Fuji `0x5425890298aed601595a70ab815c96711a31bc65`, Base Sepolia `0x036CbD53842c5426634e7929541eC2318f3dCF7e`.
+  - Deposit = `approve` then `GatewayWallet.deposit(token, value)` — **never** a plain ERC-20 transfer to the GatewayWallet (funds are lost).
+  - Pay = sign EIP-712 `BurnIntent{maxBlockHeight, maxFee, spec: TransferSpec}` (domain `{name:"GatewayWallet", version:"1"}`), POST to `/transfer`, get `attestation` + `signature` (poll `/transfers/{id}` if not immediate), then call `GatewayMinter.gatewayMint(attestation, signature)` on Arc. `destinationRecipient` = merchant, `destinationCaller` = zero address (anyone may mint).
+  - Deposits only show in the balance after the source chain finalises — slow on Sepolia-type chains, so the demo pre-funds Gateway ahead of time.
+- **Bridge Kit**: npm `@circle-fin/bridge-kit` (1.17.x) with `@circle-fin/adapter-viem-v2`; wraps CCTP v2 for frontend use.
+- **ggwave** (npm 0.4.0, WASM, last published 2022) for data-over-sound; has Reed-Solomon error correction, audible and ultrasonic protocols, ~140-byte payload cap.
+- Browser mic access needs HTTPS and a user gesture; iOS Safari is the most restrictive — must be tested on a real iPhone and Android.
+- Gateway API CORS from the browser is unverified. If blocked, use thin Next.js route handlers as a pass-through proxy (stateless, no secrets, no DB) — allowed, since it deploys with the app on Vercel.
+- The current code: `app/page.js` and several components are bloated with hundreds of KB of whitespace; `SecurityCard.jsx` is empty. v2 rewrites the UI; only chain config / ABI bits are worth keeping.
+- Dev container note: this cloud session cannot currently reach `gateway-api-testnet.circle.com` (and docs sites); live end-to-end checks need those hosts allowed or must be done by the owner on their machine.
+
+## 4. Approaches considered
+
+**Circle product at the centre**
+- A. **Gateway unified balance as the payment path** — *chosen*. Instant cross-chain spend matches the "Flash" name and the sound-pay moment; fewer submissions will use it than CCTP.
+  Cost: Gateway API integration + one-time deposit step; payer needs a little Arc USDC to call `gatewayMint`.
+- B. Bridge Kit / CCTP as the payment path — simplest SDK, best docs, but transfers take seconds+ and it is the obvious choice many will make. Used instead for "Add funds" (P1).
+- C. Circle Modular Wallets (passkeys) — best onboarding, but Arc support unconfirmed; too risky for 18 days.
+
+**Sound transport**
+- A. **ggwave** — *chosen*. Proven, error-corrected, tiny. Risk: old package, WASM setup in Next.js.
+- B. Custom Web Audio FSK — full control, but writing error correction from scratch is the biggest schedule risk.
+- C. Chirp only a short code, data on a server — shortest chirp, but adds a server that can fail mid-demo (anti-goal).
+
+Default chirp is **audible** (judges hear it; more reliable); ultrasonic is a toggle. The owner left these "how" choices to Claude.
+
+## 5. The design as the user meets it
+
+**Home**: header with wallet connect (RainbowKit). Big card: total USDC = Arc wallet balance + Gateway unified balance, with per-chain breakdown on tap. Four big actions: **Pay (listen/scan)**, **Request**, **Merchant**, **Add funds**. Below: live activity feed.
+
+**Merchant mode** (the demo opener)
+```
+[ $5.00 ]  note: "Chai"
+[ 🔊 Chirp request ]   [ show QR ]
+→ "Waiting for payment…" (pulsing)
+→ "✓ Paid $5.00 · from Base Sepolia via Gateway · 0.8s"   + confetti/sound + explorer link
+```
+"Paid" must come from a real Arc event: a USDC `Transfer` to the merchant (Gateway mints show as transfers from the zero address) observed after the request was created, matching the requested amount (allow for the Gateway fee if it is taken from the value). The timer shown is request-created → event seen, measured on the merchant device.
+
+**Pay (customer)**: tap → mic listens (QR scan tab as fallback) → request card prefilled (merchant, amount, note) → choose source: Arc wallet (direct transfer) or Gateway balance (auto-pick the chain with enough balance, user can override) → wallet signs → progress steps (signed → attested → minted on Arc) → receipt.
+
+**Request**: amount + note → shows chirp button, QR, and copyable `/pay` link — all three carry the same payload.
+
+**Unified balance / Deposit**: per-chain Gateway balances, "Deposit" flow per chain (switch network → approve → deposit), with a clear note that deposits appear after source-chain finality.
+
+**Add funds**: Bridge Kit flow Sepolia → Arc with progress.
+
+**Activity**: on-chain incoming/outgoing on Arc with labels (Sound Pay, Gateway, Direct, Bridge) — labels from local metadata where the chain cannot tell.
+
+**Judge quick-start page** (`/demo`): what FlashTap is, faucet links, "2-phone demo in 60 seconds" steps.
+
+**Payload (chirp, QR and link share one format)**: version, recipient (20 bytes), amount in USDC base units, request id (4 bytes random), note (≤ 24 chars). Encoded compactly to stay well under ggwave's cap.
+
+## 6. Calls made by Claude (owner to check)
+
+- **Fee**: the merchant receives exactly the requested amount; the Gateway fee is paid by the payer and shown on their confirm screen. "Paid $5.00" means $5.00 arrived. (If testing shows Gateway deducts the fee from `value`, the payer's intent is grossed up so the merchant still gets exactly $5.00.)
+- **Strict per-request match**: for Gateway pays, the burn intent's `salt` embeds the request id; the merchant decodes the `gatewayMint` call data on Arc (attestation contains the TransferSpec) to match the request id and read `sourceDomain` ("from Base Sepolia"). Direct Arc transfers fall back to exact amount + recipient + after-request-time matching.
+- **Judges self-serve**: judges can deposit on Arc Testnet (fast finality) and pay Arc→Arc via Gateway; cross-chain deposits (Base Sepolia / Fuji) are supported with an honest "waiting for finality" state. One person can be merchant and customer on two devices/tabs, even with the same wallet.
+- **Phones**: support both the wallet's in-app browser and Safari/Chrome + WalletConnect; if the in-app browser blocks the mic, the request opens via QR / `/pay` link instead. Prompts are minimised (chain switch only when needed).
+
+## 7. Left to the builder
+
+- Exact project structure, component breakdown, state management, test setup.
+- Whether payer or merchant calls `gatewayMint` (default: payer's wallet does it, `destinationCaller` = zero), and `maxFee` policy (sample: 10% under 10 USDC, else 2.01 USDC cap).
+- Source of chain history (explorer API vs. RPC logs), and whether a proxy route is needed for it or for Gateway.
+- ggwave protocol choice and volume; payload encoding details.
+- Visual design details within "mobile-first, dark, consistent, premium" — keep FlashTap's yellow accent unless it fights the new design.
+- Mainnet readiness is config-only, not tested.
