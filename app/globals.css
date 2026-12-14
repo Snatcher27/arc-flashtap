@@ -29,6 +29,19 @@ body {
 }
 .ft-pop { animation: ft-pop 0.45s ease-out both; }
 
+@keyframes ft-wave {
+  0% { transform: scale(0.35); opacity: 0.9; }
+  100% { transform: scale(1.5); opacity: 0; }
+}
+.ft-wave { animation: ft-wave 2.4s ease-out infinite; }
+
+@keyframes ft-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.ft-float { animation: ft-float 4s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .ft-pulse, .ft-pop { animation: none; }
+  .ft-pulse, .ft-pop, .ft-float { animation: none; }
+  .ft-wave { animation: none; opacity: 0.35; transform: scale(1); }
 }
