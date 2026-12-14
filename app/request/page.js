@@ -6,6 +6,7 @@ import { QrCode } from "lucide-react";
 import { decodeRequest, encodeRequest, newRequestId } from "@/lib/payload";
 import { formatUsdc, parseUsdc } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
+import { saveLabel } from "@/lib/activity";
 import { useChirpLoop } from "@/hooks/useChirpLoop";
 import { useMerchantWatch } from "@/hooks/useMerchantWatch";
 import PaidOverlay from "@/components/PaidOverlay";
@@ -33,8 +34,10 @@ export default function RequestPage() {
   const { status, payment } = useMerchantWatch(live?.request, live?.fromBlock);
   const { halt } = loop;
   useEffect(() => {
-    if (status === "paid") halt();
-  }, [status, halt]);
+    if (status !== "paid") return;
+    halt();
+    saveLabel(address, payment?.txHash, "Request");
+  }, [status, halt, address, payment]);
 
   const parsed = parseUsdc(amount);
 
