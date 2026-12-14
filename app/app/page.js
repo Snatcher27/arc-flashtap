@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Ear, QrCode, Store, Wallet } from "lucide-react";
+import ActivityList from "@/components/ActivityList";
 import BalanceCard from "@/components/BalanceCard";
 
 const ACTIONS = [
@@ -22,6 +23,7 @@ export default function Home() {
           </Link>
         ))}
       </div>
+      <ActivityList />
     </div>
   );
 }

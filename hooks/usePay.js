@@ -6,6 +6,7 @@ import { ARC_USDC } from "@/lib/chains";
 import { erc20Abi, gatewayMinterAbi } from "@/lib/abis";
 import { buildBurnIntent, burnIntentTypedData, submitTransfer, waitForAttestation } from "@/lib/gateway";
 import { initialPay, isUserRejection, payReducer } from "@/lib/payFlow";
+import { saveLabel } from "@/lib/activity";
 import { decodeRequest } from "@/lib/payload";
 import { useNetwork } from "@/lib/network";
 import { startListening } from "@/lib/sound";
@@ -70,6 +71,7 @@ export function usePay() {
         t0 = performance.now();
         const receipt = await waitForTransactionReceipt(config, { chainId: arc.id, hash });
         if (receipt.status !== "success") throw new Error("Transaction reverted");
+        saveLabel(address, hash, path === "gateway" ? "Sound Pay · Gateway" : "Sound Pay");
         dispatch({ type: "MINTED", txHash: hash, settledMs: Math.round(performance.now() - t0) });
       } catch (e) {
         if (isUserRejection(e)) dispatch({ type: "REJECTED" });
