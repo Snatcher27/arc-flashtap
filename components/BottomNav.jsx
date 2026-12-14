@@ -2,9 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ear, Home, QrCode, Store, Wallet } from "lucide-react";
+import { APP_HOME, isTabActive } from "@/lib/routes";
 
 const TABS = [
-  { href: "/", label: "Home", Icon: Home },
+  { href: APP_HOME, label: "Home", Icon: Home },
   { href: "/pay", label: "Pay", Icon: Ear },
   { href: "/request", label: "Request", Icon: QrCode },
   { href: "/merchant", label: "Merchant", Icon: Store },
@@ -17,7 +18,7 @@ export default function BottomNav() {
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ink/95 pb-[env(safe-area-inset-bottom)] backdrop-blur" aria-label="Main">
       <ul className="mx-auto grid max-w-md grid-cols-5">
         {TABS.map(({ href, label, Icon }) => {
-          const active = href === "/" ? path === "/" : path?.startsWith(href);
+          const active = isTabActive(href, path);
           return (
             <li key={href}>
               <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${active ? "text-accent" : "text-zinc-400"}`}>
