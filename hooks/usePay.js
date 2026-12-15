@@ -15,7 +15,7 @@ export const GAS_RESERVE = 10_000n; // 0.01 USDC: Arc gas is paid in USDC
 
 export function usePay() {
   const [state, dispatch] = useReducer(payReducer, initialPay);
-  const { address, chainId } = useAccount();
+  const { address, chainId, connector } = useAccount();
   const { network } = useNetwork();
   const config = useConfig();
   const { switchChainAsync } = useSwitchChain();
@@ -50,9 +50,11 @@ export function usePay() {
       const arc = network.arc;
       try {
         if (chainId !== arc.id) await switchChainAsync({ chainId: arc.id });
+        // Passkey wallets send sponsored user operations, so they need no USDC kept back for gas.
+        const reserve = connector?.id === "circlePasskey" ? 0n : GAS_RESERVE;
         const arcBalance = await readContract(config, { chainId: arc.id, address: ARC_USDC, abi: erc20Abi, functionName: "balanceOf", args: [address] });
-        if (arcBalance < GAS_RESERVE) return dispatch({ type: "GAS_LOW" });
-        if (path === "direct" && arcBalance < req.amount + GAS_RESERVE) throw new Error("Not enough USDC in your Arc wallet");
+        if (reserve > 0n && arcBalance < reserve) return dispatch({ type: "GAS_LOW" });
+        if (path === "direct" && arcBalance < req.amount + reserve) throw new Error("Not enough USDC in your Arc wallet");
         dispatch({ type: "SWITCHED" });
 
         let hash;
@@ -78,7 +80,7 @@ export function usePay() {
         else dispatch({ type: "FAILED", message: e.shortMessage || e.message });
       }
     },
-    [state.req, network, chainId, address, config, switchChainAsync, signTypedDataAsync, writeContractAsync, stopListening],
+    [state.req, network, chainId, address, connector, config, switchChainAsync, signTypedDataAsync, writeContractAsync, stopListening],
   );
 
   return { state, dispatch, listen, stopListening, micOn, pay };
