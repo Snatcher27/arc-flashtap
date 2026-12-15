@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useAccount, useConfig, useSwitchChain, useWriteContract } from "wagmi";
+import { passkeyCapabilities } from "@/lib/passkey";
 import { waitForTransactionReceipt } from "wagmi/actions";
 import { erc20Abi, gatewayWalletAbi } from "@/lib/abis";
 import { formatUsdc, parseUsdc } from "@/lib/money";
@@ -16,7 +17,7 @@ import { useToast } from "./ui/Toast";
 const LABELS = ["Switch network", "Approve USDC", "Deposit to Gateway"];
 
 export default function DepositCard() {
-  const { address, chainId } = useAccount();
+  const { address, chainId, connector } = useAccount();
   const { network } = useNetwork();
   const config = useConfig();
   const toast = useToast();
@@ -64,6 +65,14 @@ export default function DepositCard() {
     label,
     state: step < 0 ? "todo" : done || i < step ? "done" : i === step ? (failed ? "error" : "active") : "todo",
   }));
+
+  if (!passkeyCapabilities(connector?.id === "circlePasskey").deposit)
+    return (
+      <Card>
+        <h2 className="text-lg font-semibold">Deposit to Gateway</h2>
+        <p className="mt-1 text-sm text-zinc-400">Passkey wallets live on Arc only, so Gateway deposits from other chains need a browser wallet for now. Send USDC to your Arc address instead.</p>
+      </Card>
+    );
 
   return (
     <Card>

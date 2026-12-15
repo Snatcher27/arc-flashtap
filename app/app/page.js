@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Ear, QrCode, Store, Wallet } from "lucide-react";
 import ActivityList from "@/components/ActivityList";
 import BalanceCard from "@/components/BalanceCard";
+import PasskeyCard from "@/components/PasskeyCard";
 
 const ACTIONS = [
   { href: "/pay", label: "Pay", hint: "Listen or scan", Icon: Ear },
@@ -14,6 +15,7 @@ export default function Home() {
   return (
     <div className="space-y-6">
       <BalanceCard />
+      <PasskeyCard />
       <div className="grid grid-cols-2 gap-3">
         {ACTIONS.map(({ href, label, hint, Icon }) => (
           <Link key={href} href={href} className="rounded-3xl border border-line bg-panel p-4 transition hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">

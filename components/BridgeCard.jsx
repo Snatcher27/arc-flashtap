@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useAccount } from "wagmi";
+import { passkeyCapabilities } from "@/lib/passkey";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { CheckCircle2 } from "lucide-react";
 import { BRIDGE_ROUTES, bridgeAmountError } from "@/lib/bridge";
@@ -13,7 +14,7 @@ import Card from "./ui/Card";
 import Steps from "./ui/Steps";
 
 export default function BridgeCard() {
-  const { address } = useAccount();
+  const { address, connector } = useAccount();
   const { openConnectModal } = useConnectModal();
   const { network } = useNetwork();
   const routes = BRIDGE_ROUTES[network.id].from;
@@ -25,6 +26,14 @@ export default function BridgeCard() {
   const parsed = parseUsdc(amount);
   const amountError = parsed.ok ? bridgeAmountError(parsed.value) : null;
   const busy = status === "running";
+
+  if (!passkeyCapabilities(connector?.id === "circlePasskey").bridge)
+    return (
+      <Card>
+        <h2 className="text-lg font-semibold">Bridge to Arc</h2>
+        <p className="mt-1 text-sm text-zinc-400">Bridging needs a wallet on the source chain. Passkey wallets live on Arc only, so use a browser wallet to bridge, then send to your Arc address.</p>
+      </Card>
+    );
 
   return (
     <Card>

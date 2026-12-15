@@ -7,6 +7,7 @@ import { formatUsdc } from "@/lib/money";
 import { NETWORKS } from "@/lib/chains";
 import { useNetwork } from "@/lib/network";
 import { useGatewayBalances } from "@/hooks/useGatewayBalances";
+import { passkeyCapabilities } from "@/lib/passkey";
 import { useUsdcBalances } from "@/hooks/useUsdcBalances";
 import { GAS_RESERVE } from "@/hooks/usePay";
 import AddressView from "./ui/AddressView";
@@ -30,7 +31,8 @@ function stepsFor(path, step) {
 
 export default function PayConfirm({ state, onPay, onBack }) {
   const { req, step, error } = state;
-  const { address } = useAccount();
+  const { address, connector } = useAccount();
+  const caps = passkeyCapabilities(connector?.id === "circlePasskey");
   const { openConnectModal } = useConnectModal();
   const { network } = useNetwork();
   const gw = useGatewayBalances(address);
@@ -43,13 +45,13 @@ export default function PayConfirm({ state, onPay, onBack }) {
   const wrongNetwork = req.network !== network.id;
   const choice = gw.balances ? chooseSource(gw.balances, req.amount) : null;
   const options = [
-    ...Object.values(network.sources).map((s) => ({
+    ...Object.values(caps.gatewayPay ? network.sources : {}).map((s) => ({
       id: `gw:${s.key}`, path: "gateway", sourceKey: s.key, label: `Gateway · ${s.name}`, balance: gw.balances?.[s.key] ?? 0n,
       ok: (gw.balances?.[s.key] ?? 0n) >= need,
     })),
-    { id: "direct", path: "direct", label: "Arc wallet", balance: wallet.balances.arc ?? 0n, ok: (wallet.balances.arc ?? 0n) >= req.amount + GAS_RESERVE },
+    { id: "direct", path: "direct", label: "Arc wallet", balance: wallet.balances.arc ?? 0n, ok: (wallet.balances.arc ?? 0n) >= req.amount + (caps.gatewayPay ? GAS_RESERVE : 0n) },
   ];
-  const fallback = choice?.ok ? `gw:${choice.sourceKey}` : options.find((o) => o.id === "direct" && o.ok)?.id ?? null;
+  const fallback = caps.gatewayPay && choice?.ok ? `gw:${choice.sourceKey}` : options.find((o) => o.id === "direct" && o.ok)?.id ?? null;
   const selected = options.find((o) => o.id === (picked ?? fallback) && o.ok) ?? null;
 
   return (
@@ -84,7 +86,8 @@ export default function PayConfirm({ state, onPay, onBack }) {
               </button>
             ))}
           </div>
-          {choice && !choice.ok && (
+          {!caps.gatewayPay && <p className="mt-3 text-sm text-zinc-400">Gateway pay needs a browser wallet for now. Your passkey wallet pays directly on Arc, gas free.</p>}
+          {caps.gatewayPay && choice && !choice.ok && (
             <p className="mt-3 text-sm text-amber-300">
               {choice.reason === "split"
                 ? "Your Gateway total covers this, but no single chain holds enough. Deposit more on one chain, or pay from your Arc wallet."
@@ -94,7 +97,7 @@ export default function PayConfirm({ state, onPay, onBack }) {
           <p className="mt-3 text-xs text-zinc-500">
             {selected?.path === "gateway"
               ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
-              : "Network fee about $0.01, paid in USDC on Arc."}
+              : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets."}
           </p>
           {error && <p className="mt-3 text-sm text-red-400" role="alert">{error}</p>}
           <Button className="mt-5 w-full" disabled={!selected || wrongNetwork} onClick={() => onPay(selected)}>
