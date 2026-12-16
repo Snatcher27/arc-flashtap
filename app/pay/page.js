@@ -47,7 +47,7 @@ function PayScreen() {
   }
 
   if (state.step === "done")
-    return <Receipt req={state.req} txHash={state.txHash} settledMs={state.settledMs} explorer={network.explorer} path={state.path} onDone={done} />;
+    return <Receipt req={state.req} txHash={state.txHash} settledMs={state.settledMs} explorer={network.explorer} path={state.path} netId={network.id} invoiceParam={invoiceFromUrl(params) ? params.get("i") : null} onDone={done} />;
 
   if (onConfirm)
     return <PayConfirm state={state} invoice={invoiceFromUrl(params)} onPay={(o) => pay({ path: o.path, sourceKey: o.sourceKey })} onBack={() => dispatch({ type: "BACK" })} />;
