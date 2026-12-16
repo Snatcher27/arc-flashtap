@@ -76,7 +76,7 @@ export function usePay() {
         saveLabel(address, hash, path === "gateway" ? "Sound Pay · Gateway" : "Sound Pay");
         dispatch({ type: "MINTED", txHash: hash, settledMs: Math.round(performance.now() - t0) });
       } catch (e) {
-        if (isUserRejection(e)) dispatch({ type: "REJECTED" });
+        if (isUserRejection(e)) dispatch({ type: "REJECTED", passkey: connector?.id === "circlePasskey" });
         else dispatch({ type: "FAILED", message: e.shortMessage || e.message });
       }
     },
