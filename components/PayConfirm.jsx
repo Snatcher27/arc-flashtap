@@ -8,6 +8,7 @@ import { NETWORKS } from "@/lib/chains";
 import { useNetwork } from "@/lib/network";
 import { useGatewayBalances } from "@/hooks/useGatewayBalances";
 import { passkeyCapabilities } from "@/lib/passkey";
+import InvoiceView from "./InvoiceView";
 import { useUsdcBalances } from "@/hooks/useUsdcBalances";
 import { GAS_RESERVE } from "@/hooks/usePay";
 import AddressView from "./ui/AddressView";
@@ -29,7 +30,7 @@ function stepsFor(path, step) {
   });
 }
 
-export default function PayConfirm({ state, onPay, onBack }) {
+export default function PayConfirm({ state, onPay, onBack, invoice = null }) {
   const { req, step, error } = state;
   const { address, connector } = useAccount();
   const caps = passkeyCapabilities(connector?.id === "circlePasskey");
@@ -46,7 +47,7 @@ export default function PayConfirm({ state, onPay, onBack }) {
   const choice = gw.balances ? chooseSource(gw.balances, req.amount) : null;
   const options = [
     ...Object.values(caps.gatewayPay ? network.sources : {}).map((s) => ({
-      id: `gw:${s.key}`, path: "gateway", sourceKey: s.key, label: `Gateway · ${s.name}`, balance: gw.balances?.[s.key] ?? 0n,
+      id: `gw:${s.key}`, path: "gateway", sourceKey: s.key, label: `Gateway · ${s.name}${invoice ? " · Exact match" : ""}`, balance: gw.balances?.[s.key] ?? 0n,
       ok: (gw.balances?.[s.key] ?? 0n) >= need,
     })),
     { id: "direct", path: "direct", label: "Arc wallet", balance: wallet.balances.arc ?? 0n, ok: (wallet.balances.arc ?? 0n) >= req.amount + (caps.gatewayPay ? GAS_RESERVE : 0n) },
@@ -56,9 +57,10 @@ export default function PayConfirm({ state, onPay, onBack }) {
 
   return (
     <Card className="ft-pop">
+      {invoice && <InvoiceView invoice={invoice} />}
       <p className="text-sm text-zinc-400">Pay</p>
       <p className="text-5xl font-bold tracking-tight">${formatUsdc(req.amount)}</p>
-      {req.note && <p className="mt-1 text-zinc-300">“{req.note}”</p>}
+      {!invoice && req.note && <p className="mt-1 text-zinc-300">“{req.note}”</p>}
       <p className="mt-4 mb-2 text-sm text-zinc-400">To this address. Check it matches the merchant&apos;s screen.</p>
       <AddressView address={req.to} />
 

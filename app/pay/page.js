@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Ear, QrCode } from "lucide-react";
 import { usePay } from "@/hooks/usePay";
 import { requestFromUrl } from "@/lib/payload";
+import { invoiceFromUrl } from "@/lib/invoice";
 import { useNetwork } from "@/lib/network";
 import HeardList from "@/components/HeardList";
 import PayConfirm from "@/components/PayConfirm";
@@ -49,7 +50,7 @@ function PayScreen() {
     return <Receipt req={state.req} txHash={state.txHash} settledMs={state.settledMs} explorer={network.explorer} path={state.path} onDone={done} />;
 
   if (onConfirm)
-    return <PayConfirm state={state} onPay={(o) => pay({ path: o.path, sourceKey: o.sourceKey })} onBack={() => dispatch({ type: "BACK" })} />;
+    return <PayConfirm state={state} invoice={invoiceFromUrl(params)} onPay={(o) => pay({ path: o.path, sourceKey: o.sourceKey })} onBack={() => dispatch({ type: "BACK" })} />;
 
   return (
     <div>

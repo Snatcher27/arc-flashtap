@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAccount, usePublicClient } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import { QrCode } from "lucide-react";
+import { FileText, QrCode } from "lucide-react";
 import { decodeRequest, encodeRequest, newRequestId } from "@/lib/payload";
 import { formatUsdc, parseUsdc } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
@@ -11,6 +11,8 @@ import { useChirpLoop } from "@/hooks/useChirpLoop";
 import { useMerchantWatch } from "@/hooks/useMerchantWatch";
 import PaidOverlay from "@/components/PaidOverlay";
 import RequestCard from "@/components/RequestCard";
+import InvoiceView from "@/components/InvoiceView";
+import { decodeInvoice, encodeInvoice } from "@/lib/invoice";
 import AmountField from "@/components/ui/AmountField";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -30,14 +32,16 @@ export default function RequestPage() {
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState("quick");
+  const [inv, setInv] = useState({ name: "", forText: "", due: "" });
   const live = active && active.request.network === network.id ? active : null;
   const { status, payment } = useMerchantWatch(live?.request, live?.fromBlock);
   const { halt } = loop;
   useEffect(() => {
     if (status !== "paid") return;
     halt();
-    saveLabel(address, payment?.txHash, "Request");
-  }, [status, halt, address, payment]);
+    saveLabel(address, payment?.txHash, live?.invoice ? "Invoice" : "Request");
+  }, [status, halt, address, payment, live?.invoice]);
 
   const parsed = parseUsdc(amount);
 
@@ -45,8 +49,10 @@ export default function RequestPage() {
     setCreating(true);
     try {
       const fromBlock = await client.getBlockNumber();
-      const request = decodeRequest(encodeRequest({ network: network.id, to: address, amount: parsed.value, id: newRequestId(), note: note.trim() }));
-      setActive({ request, fromBlock });
+      const invoice = mode === "invoice" ? decodeInvoice(encodeInvoice({ ...inv, due: inv.due || undefined })) : null;
+      const payloadNote = invoice ? invoice.forText || invoice.name : note.trim();
+      const request = decodeRequest(encodeRequest({ network: network.id, to: address, amount: parsed.value, id: newRequestId(), note: payloadNote }));
+      setActive({ request, fromBlock, invoice });
     } catch {
       toast("Could not reach Arc. Check your connection and try again.", "error");
     }
@@ -58,6 +64,7 @@ export default function RequestPage() {
     setActive(null);
     setAmount("");
     setNote("");
+    setInv({ name: "", forText: "", due: "" });
   }
 
   if (live && status === "paid") return <PaidOverlay request={live.request} payment={payment} network={network} onNew={reset} />;
@@ -65,11 +72,16 @@ export default function RequestPage() {
   if (live)
     return (
       <Card className="text-center">
-        <p className="text-sm text-zinc-400">Request</p>
+        {live.invoice && <InvoiceView invoice={live.invoice} />}
+        <p className="text-sm text-zinc-400">{live.invoice ? "Invoice" : "Request"}</p>
         <p className="text-5xl font-bold tracking-tight">${formatUsdc(live.request.amount)}</p>
-        {live.request.note && <p className="mt-1 text-zinc-300">“{live.request.note}”</p>}
-        <p className="mb-5 mt-2 text-sm text-zinc-500">Scan, tap the link, or hear the chirp. This screen turns green when it&apos;s paid.</p>
-        <RequestCard request={live.request} loop={loop} qrFirst />
+        {!live.invoice && live.request.note && <p className="mt-1 text-zinc-300">“{live.request.note}”</p>}
+        <p className="mb-5 mt-2 text-sm text-zinc-500">
+          {live.invoice
+            ? "Send the link to your client. They can pay from any chain via Circle Gateway. This screen turns green when it's paid."
+            : "Scan, tap the link, or hear the chirp. This screen turns green when it's paid."}
+        </p>
+        <RequestCard request={live.request} loop={loop} qrFirst invoice={live.invoice} />
         <Button variant="ghost" className="mt-3 w-full" onClick={reset}>New request</Button>
       </Card>
     );
@@ -83,14 +95,40 @@ export default function RequestPage() {
           <Button className="w-full" onClick={openConnectModal}>Connect wallet to request</Button>
         ) : (
           <>
+            <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-line p-1" role="tablist" aria-label="Request type">
+              {[["quick", "Quick request"], ["invoice", "Invoice"]].map(([id, label]) => (
+                <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
+                  className={`min-h-10 rounded-xl text-sm font-semibold ${mode === id ? "bg-accent text-black" : "text-zinc-400"}`}>{label}</button>
+              ))}
+            </div>
             <AmountField value={amount} onChange={setAmount} />
-            <label className="mt-4 block">
-              <span className="text-sm text-zinc-400">What&apos;s it for? (optional)</span>
-              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={24} placeholder="Dinner split, rent…"
-                className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
-            </label>
-            <Button className="mt-5 w-full" disabled={!parsed.ok} loading={creating} onClick={create}>
-              <QrCode size={18} /> Create request
+            {mode === "quick" ? (
+              <label className="mt-4 block">
+                <span className="text-sm text-zinc-400">What&apos;s it for? (optional)</span>
+                <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={24} placeholder="Dinner split, rent…"
+                  className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
+              </label>
+            ) : (
+              <>
+                <label className="mt-4 block">
+                  <span className="text-sm text-zinc-400">Your name or business</span>
+                  <input value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} maxLength={40} placeholder="Anuj Studio"
+                    className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
+                </label>
+                <label className="mt-4 block">
+                  <span className="text-sm text-zinc-400">For</span>
+                  <textarea value={inv.forText} onChange={(e) => setInv({ ...inv, forText: e.target.value })} maxLength={140} rows={2} placeholder="Logo design, 2 rounds of changes"
+                    className="mt-2 w-full rounded-2xl border border-line bg-black px-4 py-3 text-white outline-none focus:border-accent" />
+                </label>
+                <label className="mt-4 block">
+                  <span className="text-sm text-zinc-400">Due date (optional)</span>
+                  <input type="date" value={inv.due} onChange={(e) => setInv({ ...inv, due: e.target.value })}
+                    className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
+                </label>
+              </>
+            )}
+            <Button className="mt-5 w-full" disabled={!parsed.ok || (mode === "invoice" && !inv.name.trim())} loading={creating} onClick={create}>
+              {mode === "invoice" ? <><FileText size={18} /> Create invoice</> : <><QrCode size={18} /> Create request</>}
             </Button>
           </>
         )}
