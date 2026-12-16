@@ -10,7 +10,8 @@ import { useNetwork } from "@/lib/network";
 const TRANSFER = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 const SPAN = 9_000n;
 const CHUNKS = 3; // RPC fallback looks back ~27k blocks
-const MAX_ITEMS = 20;
+const MAX_ITEMS = 20; // shown in the list
+const MAX_SUMMARY = 100; // used for Today + CSV
 
 async function viaExplorer(net, address) {
   const res = await fetch(`${net.explorerApi}/addresses/${address}/token-transfers?type=ERC-20`);
@@ -21,14 +22,14 @@ async function viaExplorer(net, address) {
 async function viaLogs(client, address) {
   const latest = await client.getBlockNumber();
   const logs = [];
-  for (let i = 0n; i < BigInt(CHUNKS) && logs.length < MAX_ITEMS; i++) {
+  for (let i = 0n; i < BigInt(CHUNKS) && logs.length < MAX_SUMMARY; i++) {
     const toBlock = latest - i * SPAN;
     const fromBlock = toBlock - SPAN + 1n > 0n ? toBlock - SPAN + 1n : 0n;
     const range = { address: ARC_USDC, event: TRANSFER, fromBlock, toBlock };
     const [sent, received] = await Promise.all([client.getLogs({ ...range, args: { from: address } }), client.getLogs({ ...range, args: { to: address } })]);
     logs.push(...sent, ...received);
   }
-  const newest = [...logs].sort((a, b) => Number(b.blockNumber - a.blockNumber)).slice(0, MAX_ITEMS * 2);
+  const newest = [...logs].sort((a, b) => Number(b.blockNumber - a.blockNumber)).slice(0, MAX_SUMMARY * 2);
   const blocks = [...new Set(newest.map((l) => l.blockNumber))];
   const times = Object.fromEntries(
     await Promise.all(blocks.map(async (n) => [n.toString(), Number((await client.getBlock({ blockNumber: n })).timestamp)])),
@@ -47,12 +48,12 @@ export function useActivity(address) {
     queryFn: async () => {
       if (network.explorerApi) {
         try {
-          return await viaExplorer(network, address);
+          return { transfers: await viaExplorer(network, address), source: "explorer" };
         } catch {
           // fall through to RPC logs
         }
       }
-      return viaLogs(client, address);
+      return { transfers: await viaLogs(client, address), source: "rpc" };
     },
   });
 
@@ -61,13 +62,14 @@ export function useActivity(address) {
     () => (address ? localStorage.getItem(labelsKey(address)) : null),
     () => null,
   );
-  const items = useMemo(() => {
+  const all = useMemo(() => {
     let labels = {};
     try {
       labels = JSON.parse(rawLabels) ?? {};
     } catch {}
-    return q.data && address ? toActivity(q.data, address, labels, network).slice(0, MAX_ITEMS) : [];
+    return q.data && address ? toActivity(q.data.transfers, address, labels, network).slice(0, MAX_SUMMARY) : [];
   }, [q.data, address, rawLabels, network]);
+  const items = useMemo(() => all.slice(0, MAX_ITEMS), [all]);
 
-  return { items, isLoading: q.isLoading, error: q.error };
+  return { items, all, source: q.data?.source ?? null, isLoading: q.isLoading, error: q.error };
 }
