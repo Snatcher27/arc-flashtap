@@ -2,7 +2,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useAccount, useConnect } from "wagmi";
 import { Fingerprint, ShieldAlert } from "lucide-react";
-import { PASSKEY_ACK_KEY, passkeyAvailable } from "@/lib/passkey";
+import { PASSKEY_ACK_KEY, passkeyAvailable, passkeyErrorMessage } from "@/lib/passkey";
 import { isUserRejection } from "@/lib/payFlow";
 import { useNetwork } from "@/lib/network";
 import Button from "./ui/Button";
@@ -50,7 +50,7 @@ export default function PasskeyCard() {
     try {
       await connectAsync({ connector: passkey, mode, username: username.trim() });
     } catch (e) {
-      setError(isUserRejection(e) ? "Passkey cancelled" : e?.shortMessage || e?.message || "Could not open your passkey wallet");
+      setError(isUserRejection(e) ? "Passkey cancelled" : passkeyErrorMessage(e));
     }
     setBusy(null);
   }
