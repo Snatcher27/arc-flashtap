@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Check, Ear, Globe2, Layers, ShieldCheck, Volume2, Zap } from "lucide-react";
+import { ArrowRight, Check, Ear, Fingerprint, Globe2, Laptop, Layers, ShieldCheck, Store, Users, Volume2, Zap } from "lucide-react";
 import SoundWaves from "@/components/landing/SoundWaves";
 import { APP_HOME } from "@/lib/routes";
 
@@ -9,9 +9,31 @@ const STEPS = [
   { Icon: Check, title: "Paid", text: "USDC lands on Arc. The merchant's screen turns green from the on-chain event, not from a promise." },
 ];
 
+const AUDIENCES = [
+  {
+    Icon: Laptop,
+    title: "Freelancers paid from abroad",
+    problem: "International wires take days, and fees and FX spreads eat into every payment.",
+    answer: "Send a FlashTap invoice link. Your client pays from any chain and you get a verifiable receipt.",
+  },
+  {
+    Icon: Store,
+    title: "Shops & event stalls",
+    problem: "Card terminals cost money and crypto QR codes confuse customers.",
+    answer: "Type the amount, your phone chirps, the screen turns green when it's paid. End the day with a CSV.",
+  },
+  {
+    Icon: Users,
+    title: "Friends splitting a bill",
+    problem: "Someone always ends up chasing everyone else for their share.",
+    answer: "Split the total, each friend gets their own request, and you watch the shares turn green one by one.",
+  },
+];
+
 const STACK = [
   { Icon: Layers, title: "Circle Gateway", text: "One USDC balance across Base, Avalanche and Arc. Pay from any of them and it arrives on Arc in seconds." },
   { Icon: Globe2, title: "Circle Bridge Kit", text: "Top up from Ethereum to Arc in a couple of taps." },
+  { Icon: Fingerprint, title: "Circle Modular Wallets", text: "New to crypto? Create a wallet with your fingerprint or face. No seed phrase, and gas is sponsored on Arc." },
   { Icon: Zap, title: "Arc", text: "Settles in USDC on Arc, where gas is paid in USDC too. No other token to hold." },
 ];
 
@@ -20,6 +42,7 @@ const TRUST = [
   "The full recipient address is always shown before you pay",
   "You pay the Gateway fee. The merchant gets the exact amount",
   "No mic? Scan a QR or open a link instead",
+  "Every receipt is checked against Arc, never taken on trust",
   "No backend: your browser talks to Arc and Circle directly",
 ];
 
@@ -48,11 +71,10 @@ export default function Landing() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-10 md:grid-cols-2 md:pt-20">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-accent">Sound Pay on Arc</p>
-            <h1 className="mt-3 text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">Pay with a sound.</h1>
+            <p className="text-sm font-semibold uppercase tracking-widest text-accent">USDC payments on Arc</p>
+            <h1 className="mt-3 text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">Get paid. From anywhere.</h1>
             <p className="mt-5 max-w-lg text-lg text-zinc-400">
-              The merchant&apos;s phone chirps a payment request. Yours hears it, you confirm, and USDC settles on Arc in seconds,
-              paid from one Circle Gateway balance across chains.
+              Get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <OpenApp />
@@ -64,9 +86,23 @@ export default function Landing() {
           <SoundWaves />
         </section>
 
+        <section className="mx-auto max-w-6xl px-5 py-20">
+          <h2 className="text-3xl font-bold tracking-tight">Who it&apos;s for</h2>
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {AUDIENCES.map(({ Icon, title, problem, answer }) => (
+              <div key={title} className="rounded-3xl border border-line bg-panel p-6">
+                <Icon className="text-accent" size={28} />
+                <h3 className="mt-4 text-xl font-semibold">{title}</h3>
+                <p className="mt-2 text-zinc-500">{problem}</p>
+                <p className="mt-2 text-zinc-200">{answer}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         <section id="how" className="scroll-mt-6 border-t border-line bg-panel/40">
           <div className="mx-auto max-w-6xl px-5 py-20">
-            <h2 className="text-3xl font-bold tracking-tight">How it works</h2>
+            <h2 className="text-3xl font-bold tracking-tight">How Sound Pay works</h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-3">
               {STEPS.map(({ Icon, title, text }, i) => (
                 <li key={title} className="rounded-3xl border border-line bg-panel p-6">
@@ -85,7 +121,7 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-5 py-20">
           <h2 className="text-3xl font-bold tracking-tight">Built on Arc and Circle</h2>
           <p className="mt-2 max-w-2xl text-zinc-400">The chirp only carries the request. The money moves through Circle&apos;s infrastructure and settles on Arc.</p>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
+          <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {STACK.map(({ Icon, title, text }) => (
               <div key={title} className="rounded-3xl border border-line bg-panel p-6">
                 <Icon className="text-accent" size={28} />
@@ -117,7 +153,7 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-line py-8 text-center text-sm text-zinc-500">
-        FlashTap · Sound Pay on Arc with Circle Gateway
+        FlashTap · Get paid in USDC on Arc with Circle Gateway, Bridge Kit and Modular Wallets · <Link href="/demo" className="underline-offset-4 hover:underline">Demo guide</Link>
       </footer>
     </div>
   );

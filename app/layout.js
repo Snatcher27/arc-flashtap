@@ -5,7 +5,7 @@ import AppShell from "@/components/AppShell";
 
 export const metadata = {
   title: "FlashTap",
-  description: "Sound Pay on Arc — pay with a chirp, settle with Circle Gateway.",
+  description: "Get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds on Arc.",
 };
 
 export const viewport = { width: "device-width", initialScale: 1, themeColor: "#000000" };
