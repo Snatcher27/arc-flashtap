@@ -3,6 +3,7 @@ import { Ear, QrCode, Store, Wallet } from "lucide-react";
 import ActivityList from "@/components/ActivityList";
 import BalanceCard from "@/components/BalanceCard";
 import PasskeyCard from "@/components/PasskeyCard";
+import TodayCard from "@/components/TodayCard";
 
 const ACTIONS = [
   { href: "/pay", label: "Pay", hint: "Listen or scan", Icon: Ear },
@@ -25,6 +26,7 @@ export default function Home() {
           </Link>
         ))}
       </div>
+      <TodayCard />
       <ActivityList />
     </div>
   );

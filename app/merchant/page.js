@@ -12,6 +12,7 @@ import { useChirpLoop } from "@/hooks/useChirpLoop";
 import { useMerchantWatch } from "@/hooks/useMerchantWatch";
 import PaidOverlay from "@/components/PaidOverlay";
 import RequestCard from "@/components/RequestCard";
+import TodayCard from "@/components/TodayCard";
 import AddressView from "@/components/ui/AddressView";
 import AmountField from "@/components/ui/AmountField";
 import Button from "@/components/ui/Button";
@@ -108,6 +109,9 @@ export default function MerchantPage() {
           </>
         )}
       </Card>
+      <div className="mt-6">
+        <TodayCard />
+      </div>
     </div>
   );
 }
