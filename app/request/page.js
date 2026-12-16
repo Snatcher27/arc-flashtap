@@ -13,6 +13,8 @@ import PaidOverlay from "@/components/PaidOverlay";
 import RequestCard from "@/components/RequestCard";
 import InvoiceView from "@/components/InvoiceView";
 import { decodeInvoice, encodeInvoice } from "@/lib/invoice";
+import { saveInvoice } from "@/lib/invoices";
+import InvoiceList from "@/components/InvoiceList";
 import AmountField from "@/components/ui/AmountField";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
@@ -52,6 +54,7 @@ export default function RequestPage() {
       const invoice = mode === "invoice" ? decodeInvoice(encodeInvoice({ ...inv, due: inv.due || undefined })) : null;
       const payloadNote = invoice ? invoice.forText || invoice.name : note.trim();
       const request = decodeRequest(encodeRequest({ network: network.id, to: address, amount: parsed.value, id: newRequestId(), note: payloadNote }));
+      if (invoice) saveInvoice(address, { request, invoice, createdBlock: fromBlock, createdAt: Date.now() });
       setActive({ request, fromBlock, invoice });
     } catch {
       toast("Could not reach Arc. Check your connection and try again.", "error");
@@ -133,6 +136,7 @@ export default function RequestPage() {
           </>
         )}
       </Card>
+      <InvoiceList me={address} />
     </div>
   );
 }
