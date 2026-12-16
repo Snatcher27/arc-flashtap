@@ -45,3 +45,12 @@ body {
   .ft-pulse, .ft-pop, .ft-float { animation: none; }
   .ft-wave { animation: none; opacity: 0.35; transform: scale(1); }
 }
+
+/* Receipt print: white paper, no app chrome. */
+@media print {
+  body { background: #fff !important; color: #000 !important; }
+  header, nav, .ft-no-print { display: none !important; }
+  main { padding: 0 !important; }
+  .ft-print { background: #fff !important; color: #000 !important; border-color: #ccc !important; }
+  .ft-print * { color: #000 !important; }
+}
