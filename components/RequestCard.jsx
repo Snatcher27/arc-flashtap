@@ -3,19 +3,21 @@ import { useState } from "react";
 import QRCode from "react-qr-code";
 import { Check, Link2, QrCode, Share2, Volume2, VolumeX } from "lucide-react";
 import { requestToUrl } from "@/lib/payload";
+import { invoiceToUrl } from "@/lib/invoice";
 import Button from "./ui/Button";
 
 // Every way to hand a request to a payer: chirp (loop from useChirpLoop), QR, copy/share link.
-export default function RequestCard({ request, loop, qrFirst = false }) {
+// Invoices are long-distance: no chirp, and the link carries the invoice details (i=).
+export default function RequestCard({ request, loop, qrFirst = false, invoice = null }) {
   const [showQr, setShowQr] = useState(qrFirst);
   const [copied, setCopied] = useState(false);
-  const url = requestToUrl(request, window.location.origin);
+  const url = invoice ? invoiceToUrl(request, invoice, window.location.origin) : requestToUrl(request, window.location.origin);
   const canShare = typeof navigator.share === "function";
 
   async function share() {
     if (canShare) {
       try {
-        await navigator.share({ title: "FlashTap payment request", text: request.note || "Pay me with FlashTap", url });
+        await navigator.share({ title: invoice ? `Invoice from ${invoice.name}` : "FlashTap payment request", text: invoice?.forText || request.note || "Pay me with FlashTap", url });
         return;
       } catch (e) {
         if (e?.name === "AbortError") return;
@@ -33,10 +35,12 @@ export default function RequestCard({ request, loop, qrFirst = false }) {
           <QRCode value={url} size={220} />
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3">
-        <Button onClick={() => loop.toggle(request)} variant={loop.chirping ? "secondary" : "primary"}>
-          {loop.chirping ? <><VolumeX size={18} /> Stop</> : <><Volume2 size={18} /> Chirp</>}
-        </Button>
+      <div className={`grid gap-3 ${invoice ? "grid-cols-1" : "grid-cols-2"}`}>
+        {!invoice && (
+          <Button onClick={() => loop.toggle(request)} variant={loop.chirping ? "secondary" : "primary"}>
+            {loop.chirping ? <><VolumeX size={18} /> Stop</> : <><Volume2 size={18} /> Chirp</>}
+          </Button>
+        )}
         <Button variant="secondary" onClick={() => setShowQr((v) => !v)}>
           <QrCode size={18} /> {showQr ? "Hide QR" : "Show QR"}
         </Button>
