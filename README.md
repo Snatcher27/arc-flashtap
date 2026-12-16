@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# FlashTap
 
-## Getting Started
+**Get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds.**
 
-First, run the development server:
+Live: **https://arc-flashtap.vercel.app** · Demo guide: [/demo](https://arc-flashtap.vercel.app/demo)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## The problem
+
+- **Freelancers paid from abroad** wait days for international wires and lose money to fees and FX spreads.
+- **Shops and event stalls** pay for card terminals, and crypto QR codes confuse customers ("which chain? which token?").
+- **Friends splitting a bill** end up chasing each other for their share.
+
+Stablecoins fix the money part, but getting paid is still hard: the payer holds USDC on the wrong chain, has no wallet,
+or the receiver has no way to prove a payment arrived.
+
+## What FlashTap does
+
+| For | How |
+| --- | --- |
+| Anyone in the room | **Sound Pay**: the merchant's phone chirps the request; the payer's phone hears it, shows the full address and amount, and pays. QR and link as fallback. |
+| Payers on any chain | **Circle Gateway**: one USDC balance across Base, Avalanche and Arc. Pay from any of them; it arrives on Arc in seconds. |
+| People new to crypto | **Passkey wallet** (Circle Modular Wallets): create a wallet with a fingerprint or face, no seed phrase, gas sponsored on Arc Testnet. |
+| Freelancers | **Invoices** as links (name, what for, due date), a **My invoices** list that turns Paid from on-chain events, and **verified receipts** anyone can check. |
+| Shops | **Merchant mode** with a live Paid screen, a **Today** summary and **CSV export**. |
+| Friends | **Split bill**: one request per person, shares turn green as each friend pays. |
+| Topping up | **Circle Bridge Kit**: move USDC from Ethereum to Arc in a couple of taps. |
+
+Works on **Arc Testnet and Arc Mainnet** (passkey wallets are Testnet only for now).
+
+## Circle and Arc products, and where they live
+
+| Product | Used for | Code |
+| --- | --- | --- |
+| Circle Gateway | Cross-chain pay (burn intent → attestation → `gatewayMint` on Arc), deposits, balances | `lib/gateway.js`, `hooks/usePay.js`, `components/DepositCard.jsx` |
+| Circle Bridge Kit | Ethereum → Arc top-up | `hooks/useBridge.js`, `lib/bridge.js` |
+| Circle Modular Wallets | Passkey smart accounts, gasless user operations | `lib/passkeyConnector.js`, `lib/passkey.js` |
+| Arc | Settlement in USDC; USDC as gas | `lib/chains.js` |
+
+## How "Paid" works (no backend)
+
+Everything runs in the browser. A payment counts only when it is on Arc:
+
+- **Gateway mints** carry the request id inside the attestation salt, so they match their request exactly ("Paid").
+- **Direct transfers** match by recipient and exact amount. One transfer settles **at most one** open request: the
+  oldest one created before it ("Paid · matched by amount"). See `lib/assign.js`.
+- **Receipts** (`/receipt?net=…&tx=…`) are rebuilt from the transaction itself (`lib/receipt.js`); a link to anything
+  that is not a USDC payment shows "Not a FlashTap payment". Invoice text in a link is labelled "not on-chain".
+
+```
+ Merchant phone                         Payer phone / laptop
+ ──────────────                         ───────────────────
+ request {to, amount, id, note}
+   ├─ chirp (ggwave) ───────────────▶  hear / scan QR / open link
+   ├─ QR / link (+ invoice i=)                │
+   │                                          ▼
+   │                        Arc wallet ── USDC transfer ──┐
+   │                        Gateway  ── burn intent → Circle API → attestation → gatewayMint ─┐
+   │                        Passkey  ── user op (gas sponsored) ───────────────────────────────┤
+   ▼                                                                                           ▼
+ watch Arc logs (Transfer, AttestationUsed) ──▶ assignPayments ──▶ Paid ──▶ verified receipt
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Run it locally
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env.local   # fill in both keys
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`: a WalletConnect / Reown project id.
+- `NEXT_PUBLIC_CIRCLE_CLIENT_KEY`: a Circle Modular Wallets client key. Passkeys only work on the domain the key allows;
+  without a key the passkey option is hidden.
 
-## Learn More
+Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 
-To learn more about Next.js, take a look at the following resources:
+## Known limits
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Passkey wallets: Arc Testnet only; they pay directly on Arc (no Gateway pay or Bridge yet).
+- Lose the passkey, lose the wallet. Keep small amounts.
+- My invoices checks the last ~200k blocks; older invoices show Waiting.
+- Native-USDC sends from other wallets on Arc log from a system address and are not matched; ERC-20 USDC transfers are.
+- On Mainnet the activity feed reads recent RPC logs only ("Last few hours only").
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Demo script for judges: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
