@@ -12,6 +12,7 @@ import InvoiceView from "./InvoiceView";
 import { useUsdcBalances } from "@/hooks/useUsdcBalances";
 import { GAS_RESERVE } from "@/hooks/usePay";
 import AddressView from "./ui/AddressView";
+import Avatar from "./ui/Avatar";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
 import Steps from "./ui/Steps";
@@ -30,7 +31,7 @@ function stepsFor(path, step) {
   });
 }
 
-export default function PayConfirm({ state, onPay, onBack, invoice = null }) {
+export default function PayConfirm({ state, onPay, onBack, invoice = null, name = "" }) {
   const { req, step, error } = state;
   const { address, connector } = useAccount();
   const caps = passkeyCapabilities(connector?.id === "circlePasskey");
@@ -61,6 +62,15 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null }) {
       <p className="text-sm text-muted">Pay</p>
       <p className="text-5xl font-bold tracking-tight">${formatUsdc(req.amount)}</p>
       {!invoice && req.note && <p className="mt-1 text-muted">“{req.note}”</p>}
+      {!invoice && name && (
+        <div className="mt-4 flex items-center gap-3">
+          <Avatar address={req.to} size={40} />
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{name}</p>
+            <p className="text-xs text-subtle">Name set by the person requesting. The address below is what counts.</p>
+          </div>
+        </div>
+      )}
       <p className="mt-4 mb-2 text-sm text-muted">To this address. Check it matches the merchant&apos;s screen.</p>
       <AddressView address={req.to} />
 

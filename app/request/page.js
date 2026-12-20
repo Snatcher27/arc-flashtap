@@ -19,6 +19,7 @@ import AmountField from "@/components/ui/AmountField";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
+import { useProfile } from "@/hooks/useProfile";
 
 // Ask someone for USDC: share a link or QR (works across the room or across the world).
 export default function RequestPage() {
@@ -27,6 +28,7 @@ export default function RequestPage() {
   const { network } = useNetwork();
   const client = usePublicClient({ chainId: network.arc.id });
   const toast = useToast();
+  const profile = useProfile();
   const onChirpError = useCallback(() => toast("Could not play sound. Share the link instead.", "error"), [toast]);
   const loop = useChirpLoop({ onError: onChirpError });
 
@@ -35,7 +37,8 @@ export default function RequestPage() {
   const [note, setNote] = useState("");
   const [creating, setCreating] = useState(false);
   const [mode, setMode] = useState("quick");
-  const [inv, setInv] = useState({ name: "", forText: "", due: "" });
+  const [inv, setInv] = useState({ name: null, forText: "", due: "" }); // name null = use the profile name
+  const invName = inv.name ?? profile.name;
   const live = active && active.request.network === network.id ? active : null;
   const { status, payment } = useMerchantWatch(live?.request, live?.fromBlock);
   const { halt } = loop;
@@ -51,7 +54,7 @@ export default function RequestPage() {
     setCreating(true);
     try {
       const fromBlock = await client.getBlockNumber();
-      const invoice = mode === "invoice" ? decodeInvoice(encodeInvoice({ ...inv, due: inv.due || undefined })) : null;
+      const invoice = mode === "invoice" ? decodeInvoice(encodeInvoice({ ...inv, name: invName, due: inv.due || undefined })) : null;
       const payloadNote = invoice ? invoice.forText || invoice.name : note.trim();
       const request = decodeRequest(encodeRequest({ network: network.id, to: address, amount: parsed.value, id: newRequestId(), note: payloadNote }));
       if (invoice) saveInvoice(address, { request, invoice, createdBlock: fromBlock, createdAt: Date.now() });
@@ -67,7 +70,7 @@ export default function RequestPage() {
     setActive(null);
     setAmount("");
     setNote("");
-    setInv({ name: "", forText: "", due: "" });
+    setInv({ name: null, forText: "", due: "" });
   }
 
   if (live && status === "paid") return <PaidOverlay request={live.request} payment={payment} network={network} onNew={reset} />;
@@ -115,7 +118,7 @@ export default function RequestPage() {
               <>
                 <label className="mt-4 block">
                   <span className="text-sm text-muted">Your name or business</span>
-                  <input value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} maxLength={40} placeholder="Anuj Studio"
+                  <input value={invName} onChange={(e) => setInv({ ...inv, name: e.target.value })} maxLength={40} placeholder="Anuj Studio"
                     className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
                 </label>
                 <label className="mt-4 block">
@@ -130,7 +133,7 @@ export default function RequestPage() {
                 </label>
               </>
             )}
-            <Button className="mt-5 w-full" disabled={!parsed.ok || (mode === "invoice" && !inv.name.trim())} loading={creating} onClick={create}>
+            <Button className="mt-5 w-full" disabled={!parsed.ok || (mode === "invoice" && !invName.trim())} loading={creating} onClick={create}>
               {mode === "invoice" ? <><FileText size={18} /> Create invoice</> : <><QrCode size={18} /> Create request</>}
             </Button>
           </>

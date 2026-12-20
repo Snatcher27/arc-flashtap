@@ -3,6 +3,7 @@ import { Ear, QrCode, Store, Users, Wallet } from "lucide-react";
 import ActivityList from "@/components/ActivityList";
 import BalanceCard from "@/components/BalanceCard";
 import PasskeyCard from "@/components/PasskeyCard";
+import ProfileCard from "@/components/ProfileCard";
 import TodayCard from "@/components/TodayCard";
 
 const ACTIONS = [
@@ -16,6 +17,7 @@ const ACTIONS = [
 export default function Home() {
   return (
     <div className="space-y-6">
+      <ProfileCard />
       <BalanceCard />
       <PasskeyCard />
       <div className="grid grid-cols-2 gap-3">
