@@ -3,6 +3,7 @@ import { ArrowRight, Check, CircleAlert, Clock3, CreditCard, Ear, ExternalLink, 
 import SoundWaves from "@/components/landing/SoundWaves";
 import { APP_HOME } from "@/lib/routes";
 import ThemeToggle from "@/components/ThemeToggle";
+import Logo from "@/components/ui/Logo";
 
 const PROOF = [
   { value: "0.7s", label: "Settled on Arc*" },
@@ -83,7 +84,7 @@ export default function Landing() {
     <div className="min-h-screen overflow-x-hidden">
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <span className="flex items-center gap-2 text-lg font-bold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-accent-fg"><Zap size={18} /></span>
+          <Logo size={32} />
           FlashTap
         </span>
         <div className="flex items-center gap-2">

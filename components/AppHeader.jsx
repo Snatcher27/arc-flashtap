@@ -1,10 +1,10 @@
 "use client";
 import Link from "next/link";
-import { Zap } from "lucide-react";
 import { useNetwork } from "@/lib/network";
 import { APP_HOME } from "@/lib/routes";
 import AccountButton from "./AccountButton";
 import NetworkSwitch from "./NetworkSwitch";
+import Logo from "./ui/Logo";
 import ThemeToggle from "./ThemeToggle";
 
 export default function AppHeader() {
@@ -16,8 +16,8 @@ export default function AppHeader() {
       )}
       <div className="mx-auto flex h-16 max-w-md items-center justify-between gap-2 px-4">
         <Link href={APP_HOME} className="flex min-h-11 items-center gap-2 text-lg font-bold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-accent-fg"><Zap size={18} /></span>
-          FlashTap
+          <Logo size={32} />
+          <span className="max-[359px]:sr-only">FlashTap</span>
         </Link>
         <div className="flex items-center gap-2">
           <ThemeToggle />
