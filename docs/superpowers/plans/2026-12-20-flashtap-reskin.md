@@ -35,7 +35,7 @@
 
 **Interfaces:**
 - Produces: `THEME_KEY = "flashtap:theme"`; `resolveTheme(stored: string|null, systemDark: boolean) -> "dark"|"light"`; `nextTheme(t) -> "dark"|"light"`; `THEME_SCRIPT: string` (inline head script); `TOKENS = { dark: {...}, light: {...} }` (hex values per token); `contrast(hexA, hexB) -> number`; hook `useTheme() -> { theme, toggle }` in `lib/theme.js` (client part guarded by `typeof window`).
-- Tokens (both themes): `ink, panel, field, line, fg, muted, subtle, accent, accent-2, accent-fg, success`.
+- Tokens (both themes): `ink, panel, field, line, fg, muted, subtle, accent, accent-2, accent-fg, success, warn` (warn: `#FBBF24` dark, `#B45309` light; test `contrast(warn, panel) >= 4.5`).
 
 - [ ] **Step 1: Failing tests** in `lib/theme.test.js`:
   - `resolveTheme("light", true) === "light"`, `resolveTheme(null, true) === "dark"`, `resolveTheme(null, false) === "light"`, `resolveTheme("garbage", false) === "light"`.
@@ -60,7 +60,7 @@
 
 - [ ] **Step 1: Failing test** `lib/themeClasses.test.js`: reads every `.js/.jsx` file under `app/` and `components/` (Node `fs`), and expects no match of `/\b(text|bg|border|from|to|via|placeholder:text)-(white|black|zinc-\d+|yellow-\d+|gray-\d+|slate-\d+)\b/` and no `#facc15`/`250,204,21`. Allowed exceptions, listed in the test by file and class: QR wrappers `bg-white`, mainnet banner `bg-red-600 text-white`, Paid overlay `text-black` on green, receipt print rules in CSS.
 - [ ] **Step 2:** `npx vitest run lib/themeClasses.test.js` → FAIL listing files.
-- [ ] **Step 3:** Swap classes: `text-white|text-zinc-100|200` → `text-fg`; `text-zinc-300|400` → `text-muted`; `text-zinc-500|600|700`, `placeholder:text-zinc-700` → `text-subtle` / `placeholder:text-subtle`; `bg-black` (inputs, fields) → `bg-field`; `bg-black/30` → `bg-field/60`; `border-zinc-*` → `border-line` (hover: `hover:border-subtle`); `text-black` on accent → `text-accent-fg`; `bg-yellow-300` hover → `hover:brightness-110`; `from-zinc-900 to-black` → `from-panel to-ink`; amber warnings stay amber but use `text-amber-500 dark:text-amber-300`-free form: `text-[var(--warn)]` with `--warn` added to both themes (`#FBBF24` dark, `#B45309` light). Primary buttons: `bg-gradient-to-r from-accent to-accent-2 text-accent-fg`.
+- [ ] **Step 3:** Swap classes: `text-white|text-zinc-100|200` → `text-fg`; `text-zinc-300|400` → `text-muted`; `text-zinc-500|600|700`, `placeholder:text-zinc-700` → `text-subtle` / `placeholder:text-subtle`; `bg-black` (inputs, fields) → `bg-field`; `bg-black/30` → `bg-field/60`; `border-zinc-*` → `border-line` (hover: `hover:border-subtle`); `text-black` on accent → `text-accent-fg`; `bg-yellow-300` hover → `hover:brightness-110`; `from-zinc-900 to-black` → `from-panel to-ink`; amber warnings (`text-amber-300|400`, `border-amber-400/40`) → `text-warn` / `border-warn/40`. Primary buttons: `bg-gradient-to-r from-accent to-accent-2 text-accent-fg`.
 - [ ] **Step 4:** Same command → PASS; `npm test`, `npm run lint`, `npm run build` green.
 - [ ] **Step 5:** Headless screenshots (390×844, both themes) of `/`, `/app`, `/pay`, `/request` (invoice tab), `/merchant`, `/funds`, `/split`, `/receipt?net=testnet&tx=0x700fab9b0a3c9122a6dec542ac0b57f6bd76eef5cd55160e5de1521548365d10`; read each and fix anything unreadable.
 - [ ] **Step 6:** Commit `feat: navy/blue palette on every screen`.
