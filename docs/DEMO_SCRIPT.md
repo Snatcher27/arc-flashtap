@@ -9,8 +9,7 @@ Live app: https://arc-flashtap.vercel.app (Arc Testnet). Target length: 4 minute
 prove a payment arrived. FlashTap fixes that: get paid in USDC from anywhere — any chain, one tap or one sound."
 
 **Before you start (off stage).** On phone A, open the wallet menu (avatar, top right) → **Set profile** → add a photo
-and the name "Anuj Studio". Payers who open phone A's link or scan its QR then see that name (the sound chirp carries
-no name, to keep it short).
+and the name "Anuj Studio". Payers then see that name whether they hear the chirp, scan the QR or open the link.
 
 **1. A judge creates a passkey wallet (45 s).**
 Hand phone C to a judge on Home. "New to crypto?" → type a name → **Create wallet with passkey** → fingerprint/face.
@@ -21,7 +20,8 @@ A brand-new wallet holds 0 USDC. To let the judge pay too, send it $1 first, or 
 Phone A → Merchant → `$1` → note "Coffee" → **Request & chirp**. Volume up.
 
 **3. Customer pays from Base Sepolia via Gateway (45 s).**
-Phone B (browser wallet with a Gateway balance) → Pay → **Tap to listen** near phone A. Shows $1, "Coffee", full address.
+Phone B (browser wallet with a Gateway balance) → Pay → **Tap to listen** near phone A. Shows $1, "Coffee", the name
+"Anuj Studio" and the full address. Point out: "The name is a label; the address below is what counts."
 Choose the **Gateway · Base Sepolia** source → confirm. Phone A turns green: "Paid", with the settle time.
 Say: "The money came from Base Sepolia through Circle Gateway and settled on Arc. The merchant screen reacts to the on-chain event."
 
@@ -45,7 +45,7 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 - [ ] Laptop wallet connected to Arc Testnet; invoice link tested once
 - [ ] Network toggle on **Testnet** on every device
 - [ ] Theme picked per device (dark reads best on a projector; light in a bright room)
-- [ ] Phone A profile set (photo + "Anuj Studio"); its QR shows the name on a test payer phone
+- [ ] Phone A profile set (photo + "Anuj Studio"); a test chirp shows the name on the payer phone
 - [ ] Hotspot as backup internet
 - [ ] Production URL loads on all devices; hard-refresh after the last deploy
 
@@ -53,7 +53,7 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 
 1. Title card: F-bolt logo, then "Hold out your phone. Get paid." (3 s).
 2. Close-up: fingerprint creates a wallet (8 s).
-3. Two phones side by side: merchant chirps, payer hears, confirm (15 s).
+3. Two phones side by side: merchant chirps, payer hears and sees the merchant's name, confirm (15 s).
 4. Merchant screen turns green with "Settled on Arc in N s" (5 s).
 5. Screen recording: invoice created → link opened on laptop → paid (15 s).
 6. My invoices list flips to Paid (4 s).

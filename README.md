@@ -25,7 +25,7 @@ or the receiver has no way to prove a payment arrived.
 | Shops | **Merchant mode** with a live Paid screen, a **Today** summary and **CSV export**. |
 | Friends | **Split bill**: one request per person, shares turn green as each friend pays. |
 | Topping up | **Circle Bridge Kit**: move USDC from Ethereum to Arc in a couple of taps. |
-| Being recognised | **Profile**: set a photo and a name from the wallet menu. The name travels in your request links and QR codes (not in the sound chirp) so payers see who they pay; the photo stays on your phone. Without a profile, payers see a colour pattern made from your address. |
+| Being recognised | **Profile**: set a photo and a name from the wallet menu. The name travels in your request links, QR codes and sound chirps (first 16 bytes) so payers see who they pay; the photo stays on your phone. Without a profile, payers see a colour pattern made from your address. |
 
 Works on **Arc Testnet and Arc Mainnet** (passkey wallets are Testnet only for now).
 
