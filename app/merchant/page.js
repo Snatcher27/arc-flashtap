@@ -77,7 +77,10 @@ export default function MerchantPage() {
         <p className="text-6xl font-bold tracking-tight">${formatUsdc(request.amount)}</p>
         {request.note && <p className="mt-1 text-lg text-muted">“{request.note}”</p>}
         <div className="my-6 flex items-center justify-center gap-3 text-accent" role="status">
-          <span className="ft-pulse h-3 w-3 rounded-full bg-accent" />
+          <span className="relative flex h-6 w-6 items-center justify-center" aria-hidden>
+            {[0, 0.8, 1.6].map((d) => <span key={d} className="ft-wave absolute h-6 w-6 rounded-full border-2 border-accent/70" style={{ animationDelay: `${d}s` }} />)}
+            <span className="h-2.5 w-2.5 rounded-full bg-accent" />
+          </span>
           Waiting for payment…
         </div>
         <RequestCard request={request} loop={loop} />

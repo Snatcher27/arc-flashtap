@@ -7,6 +7,7 @@ import { useNetwork } from "@/lib/network";
 import { useUsdcBalances } from "@/hooks/useUsdcBalances";
 import { useGatewayBalances } from "@/hooks/useGatewayBalances";
 import Card from "./ui/Card";
+import CountUp from "./ui/CountUp";
 
 export default function BalanceCard() {
   const { address } = useAccount();
@@ -30,7 +31,7 @@ export default function BalanceCard() {
     <Card className="bg-gradient-to-br from-panel to-ink">
       <button onClick={() => setOpen((o) => !o)} className="w-full text-left" aria-expanded={open}>
         <p className="text-sm text-muted">Total USDC · {network.label}</p>
-        <p className="mt-1 text-4xl font-bold tabular-nums">${formatUsdc(arc + gateway.total)}</p>
+        <p className="mt-1 text-4xl font-bold tabular-nums">$<CountUp value={arc + gateway.total} format={formatUsdc} /></p>
         <div className="mt-3 flex gap-4 text-sm">
           <span><span className="text-subtle">Arc wallet </span>${formatUsdc(arc)}</span>
           <span><span className="text-subtle">Gateway </span>${formatUsdc(gateway.total)}</span>

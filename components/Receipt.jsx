@@ -1,14 +1,16 @@
-import { CheckCircle2, ExternalLink, Share2 } from "lucide-react";
+import { ExternalLink, Share2 } from "lucide-react";
 import { formatUsdc } from "@/lib/money";
 import { shortAddress } from "@/lib/format";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+import DrawCheck from "./ui/DrawCheck";
+import Burst from "./ui/Burst";
 
 export default function Receipt({ req, txHash, settledMs, explorer, path, netId, invoiceParam, onDone }) {
   const receiptUrl = `/receipt?net=${netId}&tx=${txHash}${invoiceParam ? `&i=${invoiceParam}` : ""}`;
   return (
     <Card className="ft-pop text-center">
-      <CheckCircle2 className="mx-auto text-success" size={56} />
+      <span className="relative mx-auto inline-flex text-success"><DrawCheck size={56} /><Burst className="bg-success" /></span>
       <p className="mt-3 text-sm text-muted">Paid</p>
       <p className="text-4xl font-bold">${formatUsdc(req.amount)}</p>
       <p className="mt-1 text-sm text-muted">to {shortAddress(req.to)}{req.note ? ` · ${req.note}` : ""}</p>

@@ -82,9 +82,51 @@ body {
 }
 .ft-float { animation: ft-float 4s ease-in-out infinite; }
 
+@keyframes ft-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.ft-enter, .ft-rise { animation: ft-enter 0.25s ease-out backwards; }
+.ft-rise { animation-duration: 0.5s; }
+
+@keyframes ft-draw { to { stroke-dashoffset: 0; } }
+.ft-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ft-draw 0.5s ease-out 0.1s forwards; }
+.ft-draw-late { animation-delay: 0.45s; }
+
+@keyframes ft-burst {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+}
+.ft-burst { opacity: 0; animation: ft-burst 0.7s ease-out 0.2s 1 both; }
+
+/* Landing hero: a coin travels from the payer phone (right) to the merchant phone (left). */
+@keyframes ft-coin {
+  0%, 10% { transform: translateX(var(--coin-from)) scale(0.6); opacity: 0; }
+  20% { opacity: 1; transform: translateX(var(--coin-from)) scale(1); }
+  65% { transform: translateX(var(--coin-to)) scale(1); opacity: 1; }
+  72%, 100% { transform: translateX(var(--coin-to)) scale(0.4); opacity: 0; }
+}
+.ft-coin { animation: ft-coin 3s ease-in-out infinite; }
+@keyframes ft-flip {
+  0%, 68% { opacity: 0; transform: scale(0.8); }
+  72%, 94% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+.ft-flip { animation: ft-flip 3s ease-in-out infinite; }
+@keyframes ft-flip-out {
+  0%, 64% { opacity: 1; }
+  68%, 96% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.ft-flip-out { animation: ft-flip-out 3s ease-in-out infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .ft-pulse, .ft-pop, .ft-float { animation: none; }
   .ft-wave { animation: none; opacity: 0.35; transform: scale(1); }
+  .ft-enter, .ft-rise, .ft-draw, .ft-burst, .ft-coin, .ft-flip, .ft-flip-out { animation: none; }
+  .ft-draw { stroke-dashoffset: 0; }
+  .ft-burst, .ft-coin, .ft-flip-out { opacity: 0; }
+  .ft-flip { opacity: 1; transform: none; }
 }
 
 /* Receipt print: white paper, no app chrome. */

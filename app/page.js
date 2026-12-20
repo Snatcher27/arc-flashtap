@@ -93,8 +93,8 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-5 py-20">
           <h2 className="text-3xl font-bold tracking-tight">Who it&apos;s for</h2>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {AUDIENCES.map(({ Icon, title, problem, answer }) => (
-              <div key={title} className="rounded-3xl border border-line bg-panel p-6">
+            {AUDIENCES.map(({ Icon, title, problem, answer }, i) => (
+              <div key={title} style={{ animationDelay: `${i * 90}ms` }} className="ft-rise rounded-3xl border border-line bg-panel p-6">
                 <Icon className="text-accent" size={28} />
                 <h3 className="mt-4 text-xl font-semibold">{title}</h3>
                 <p className="mt-2 text-subtle">{problem}</p>
@@ -109,7 +109,7 @@ export default function Landing() {
             <h2 className="text-3xl font-bold tracking-tight">How Sound Pay works</h2>
             <ol className="mt-8 grid gap-4 md:grid-cols-3">
               {STEPS.map(({ Icon, title, text }, i) => (
-                <li key={title} className="rounded-3xl border border-line bg-panel p-6">
+                <li key={title} style={{ animationDelay: `${i * 90}ms` }} className="ft-rise rounded-3xl border border-line bg-panel p-6">
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent/15 text-accent"><Icon size={22} /></span>
                     <span className="text-sm text-subtle">Step {i + 1}</span>
@@ -126,8 +126,8 @@ export default function Landing() {
           <h2 className="text-3xl font-bold tracking-tight">Built on Arc and Circle</h2>
           <p className="mt-2 max-w-2xl text-muted">The chirp only carries the request. The money moves through Circle&apos;s infrastructure and settles on Arc.</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            {STACK.map(({ Icon, title, text }) => (
-              <div key={title} className="rounded-3xl border border-line bg-panel p-6">
+            {STACK.map(({ Icon, title, text }, i) => (
+              <div key={title} style={{ animationDelay: `${i * 90}ms` }} className="ft-rise rounded-3xl border border-line bg-panel p-6">
                 <Icon className="text-accent" size={28} />
                 <h3 className="mt-4 text-xl font-semibold">{title}</h3>
                 <p className="mt-2 text-muted">{text}</p>
