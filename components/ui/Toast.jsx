@@ -15,7 +15,7 @@ export function ToastProvider({ children }) {
       {children}
       <div className="pointer-events-none fixed inset-x-0 top-4 z-[60] flex flex-col items-center gap-2 px-4" aria-live="polite">
         {items.map((t) => (
-          <div key={t.id} className={`rounded-2xl px-4 py-3 text-sm font-medium shadow-lg ${t.kind === "error" ? "bg-red-500 text-white" : t.kind === "success" ? "bg-emerald-500 text-black" : "bg-zinc-800 text-white"}`}>
+          <div key={t.id} className={`rounded-2xl px-4 py-3 text-sm font-medium shadow-lg ${t.kind === "error" ? "bg-red-600 text-white" : t.kind === "success" ? "bg-emerald-700 text-white" : "border border-line bg-panel text-fg"}`}>
             {t.message}
           </div>
         ))}

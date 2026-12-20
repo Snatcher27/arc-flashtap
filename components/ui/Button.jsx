@@ -1,8 +1,8 @@
 const VARIANTS = {
-  primary: "bg-accent text-black hover:bg-yellow-300",
-  secondary: "border border-line bg-panel text-white hover:border-zinc-500",
-  danger: "bg-red-500 text-white hover:bg-red-400",
-  ghost: "text-zinc-300 hover:text-white",
+  primary: "bg-gradient-to-r from-accent to-accent-2 text-accent-fg shadow-lg shadow-accent/20 hover:brightness-110",
+  secondary: "border border-line bg-panel text-fg hover:border-subtle",
+  danger: "bg-red-600 text-white hover:bg-red-500",
+  ghost: "text-muted hover:text-fg",
 };
 
 export default function Button({ variant = "primary", className = "", loading = false, disabled, children, ...props }) {

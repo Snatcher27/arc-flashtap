@@ -15,7 +15,7 @@ export default function InvoiceList({ me }) {
     <Card className="mt-6">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">My invoices</h2>
-        <button onClick={check} disabled={checking} className="flex min-h-10 items-center gap-1 rounded-xl px-3 text-sm text-zinc-300 disabled:opacity-50">
+        <button onClick={check} disabled={checking} className="flex min-h-10 items-center gap-1 rounded-xl px-3 text-sm text-muted disabled:opacity-50">
           <RefreshCw size={14} className={checking ? "animate-spin" : ""} /> {checking ? "Checking…" : "Check again"}
         </button>
       </div>
@@ -26,7 +26,7 @@ export default function InvoiceList({ me }) {
             <li key={x.request.id} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="truncate font-medium">{x.invoice?.forText || x.invoice?.name || "Invoice"}</p>
-                <p className="text-xs text-zinc-500">{new Date(x.createdAt).toLocaleDateString()}{x.invoice?.due ? ` · due ${x.invoice.due}` : ""}</p>
+                <p className="text-xs text-subtle">{new Date(x.createdAt).toLocaleDateString()}{x.invoice?.due ? ` · due ${x.invoice.due}` : ""}</p>
               </div>
               <div className="shrink-0 text-right">
                 <p className="font-mono">${formatUsdc(x.request.amount)}</p>
@@ -35,7 +35,7 @@ export default function InvoiceList({ me }) {
                     {s.exact ? "Paid" : "Paid · matched by amount"} <ExternalLink size={12} />
                   </a>
                 ) : (
-                  <p className="text-xs text-zinc-500">Waiting</p>
+                  <p className="text-xs text-subtle">Waiting</p>
                 )}
               </div>
             </li>

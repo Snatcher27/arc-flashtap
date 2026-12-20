@@ -73,15 +73,15 @@ export default function MerchantPage() {
     const { request } = active;
     return (
       <Card className="text-center">
-        <p className="text-sm text-zinc-400">Requesting</p>
+        <p className="text-sm text-muted">Requesting</p>
         <p className="text-6xl font-bold tracking-tight">${formatUsdc(request.amount)}</p>
-        {request.note && <p className="mt-1 text-lg text-zinc-300">“{request.note}”</p>}
+        {request.note && <p className="mt-1 text-lg text-muted">“{request.note}”</p>}
         <div className="my-6 flex items-center justify-center gap-3 text-accent" role="status">
           <span className="ft-pulse h-3 w-3 rounded-full bg-accent" />
           Waiting for payment…
         </div>
         <RequestCard request={request} loop={loop} />
-        <p className="mt-4 text-left text-xs text-zinc-500">Paying to</p>
+        <p className="mt-4 text-left text-xs text-subtle">Paying to</p>
         <AddressView address={request.to} />
         <Button variant="ghost" className="mt-3 w-full" onClick={reset}>Cancel request</Button>
       </Card>
@@ -91,7 +91,7 @@ export default function MerchantPage() {
   return (
     <div>
       <h1 className="text-3xl font-bold">Merchant</h1>
-      <p className="mt-1 text-zinc-400">Enter an amount. Your phone chirps the request; the customer&apos;s phone hears it.</p>
+      <p className="mt-1 text-muted">Enter an amount. Your phone chirps the request; the customer&apos;s phone hears it.</p>
       <Card className="mt-6">
         {!address ? (
           <Button className="w-full" onClick={openConnectModal}>Connect wallet to get paid</Button>
@@ -99,9 +99,9 @@ export default function MerchantPage() {
           <>
             <AmountField value={amount} onChange={setAmount} autoFocus />
             <label className="mt-4 block">
-              <span className="text-sm text-zinc-400">Note (optional)</span>
+              <span className="text-sm text-muted">Note (optional)</span>
               <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={24} placeholder="Chai, table 4…"
-                className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
+                className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
             </label>
             <Button className="mt-5 w-full" disabled={!parsed.ok} loading={creating} onClick={create}>
               <Volume2 size={18} /> Request & chirp

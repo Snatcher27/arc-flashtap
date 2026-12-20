@@ -31,11 +31,11 @@ export default function TodayCard() {
 
   return (
     <Card>
-      <p className="text-sm text-zinc-400">Today</p>
+      <p className="text-sm text-muted">Today</p>
       <p className="text-2xl font-bold">
-        ${formatUsdc(total)} <span className="text-base font-normal text-zinc-400">from {count} {count === 1 ? "payment" : "payments"}</span>
+        ${formatUsdc(total)} <span className="text-base font-normal text-muted">from {count} {count === 1 ? "payment" : "payments"}</span>
       </p>
-      {source === "rpc" && <p className="mt-1 text-xs text-amber-400">Last few hours only</p>}
+      {source === "rpc" && <p className="mt-1 text-xs text-warn">Last few hours only</p>}
       <Button variant="secondary" className="mt-3 w-full" onClick={exportCsv} disabled={all.length === 0}>
         <Download size={18} /> Export CSV
       </Button>

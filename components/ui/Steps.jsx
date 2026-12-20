@@ -1,10 +1,10 @@
 import { Check, X } from "lucide-react";
 
 const DOT = {
-  todo: "border-line text-zinc-600",
+  todo: "border-line text-subtle",
   active: "border-accent text-accent",
-  done: "border-emerald-500 bg-emerald-500 text-black",
-  error: "border-red-500 bg-red-500 text-white",
+  done: "border-success bg-success text-panel",
+  error: "border-red-500 bg-red-500 text-fg",
 };
 
 export default function Steps({ steps }) {
@@ -15,7 +15,7 @@ export default function Steps({ steps }) {
           <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 text-xs font-bold ${DOT[s.state]}`}>
             {s.state === "done" ? <Check size={14} /> : s.state === "error" ? <X size={14} /> : s.state === "active" ? <span className="h-2 w-2 animate-ping rounded-full bg-accent" /> : i + 1}
           </span>
-          <span className={s.state === "todo" ? "text-zinc-500" : "text-white"}>{s.label}</span>
+          <span className={s.state === "todo" ? "text-subtle" : "text-fg"}>{s.label}</span>
         </li>
       ))}
     </ol>

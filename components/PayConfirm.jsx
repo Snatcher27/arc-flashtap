@@ -58,10 +58,10 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null }) {
   return (
     <Card className="ft-pop">
       {invoice && <InvoiceView invoice={invoice} />}
-      <p className="text-sm text-zinc-400">Pay</p>
+      <p className="text-sm text-muted">Pay</p>
       <p className="text-5xl font-bold tracking-tight">${formatUsdc(req.amount)}</p>
-      {!invoice && req.note && <p className="mt-1 text-zinc-300">“{req.note}”</p>}
-      <p className="mt-4 mb-2 text-sm text-zinc-400">To this address. Check it matches the merchant&apos;s screen.</p>
+      {!invoice && req.note && <p className="mt-1 text-muted">“{req.note}”</p>}
+      <p className="mt-4 mb-2 text-sm text-muted">To this address. Check it matches the merchant&apos;s screen.</p>
       <AddressView address={req.to} />
 
       {wrongNetwork && (
@@ -78,25 +78,25 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null }) {
         </div>
       ) : (
         <>
-          <p className="mt-5 mb-2 text-sm text-zinc-400">Pay from</p>
+          <p className="mt-5 mb-2 text-sm text-muted">Pay from</p>
           <div className="space-y-2" role="radiogroup" aria-label="Pay from">
             {options.map((o) => (
               <button key={o.id} role="radio" aria-checked={selected?.id === o.id} disabled={!o.ok} onClick={() => setPicked(o.id)}
-                className={`flex min-h-12 w-full items-center justify-between rounded-2xl border px-4 text-left text-sm disabled:opacity-40 ${selected?.id === o.id ? "border-accent text-white" : "border-line text-zinc-300"}`}>
+                className={`flex min-h-12 w-full items-center justify-between rounded-2xl border px-4 text-left text-sm disabled:opacity-40 ${selected?.id === o.id ? "border-accent text-fg" : "border-line text-muted"}`}>
                 <span>{o.label}</span>
                 <span className="font-mono">${formatUsdc(o.balance)}</span>
               </button>
             ))}
           </div>
-          {!caps.gatewayPay && <p className="mt-3 text-sm text-zinc-400">Gateway pay needs a browser wallet for now. Your passkey wallet pays directly on Arc, gas free.</p>}
+          {!caps.gatewayPay && <p className="mt-3 text-sm text-muted">Gateway pay needs a browser wallet for now. Your passkey wallet pays directly on Arc, gas free.</p>}
           {caps.gatewayPay && choice && !choice.ok && (
-            <p className="mt-3 text-sm text-amber-300">
+            <p className="mt-3 text-sm text-warn">
               {choice.reason === "split"
                 ? "Your Gateway total covers this, but no single chain holds enough. Deposit more on one chain, or pay from your Arc wallet."
                 : "Not enough in your Gateway balance. Add funds, or pay from your Arc wallet."}
             </p>
           )}
-          <p className="mt-3 text-xs text-zinc-500">
+          <p className="mt-3 text-xs text-subtle">
             {selected?.path === "gateway"
               ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
               : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets."}

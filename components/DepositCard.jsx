@@ -70,23 +70,23 @@ export default function DepositCard() {
     return (
       <Card>
         <h2 className="text-lg font-semibold">Deposit to Gateway</h2>
-        <p className="mt-1 text-sm text-zinc-400">Passkey wallets live on Arc only, so Gateway deposits from other chains need a browser wallet for now. Send USDC to your Arc address instead.</p>
+        <p className="mt-1 text-sm text-muted">Passkey wallets live on Arc only, so Gateway deposits from other chains need a browser wallet for now. Send USDC to your Arc address instead.</p>
       </Card>
     );
 
   return (
     <Card>
       <h2 className="text-lg font-semibold">Deposit to Gateway</h2>
-      <p className="mt-1 text-sm text-zinc-400">Gateway turns USDC on any supported chain into one balance you can spend on Arc instantly.</p>
+      <p className="mt-1 text-sm text-muted">Gateway turns USDC on any supported chain into one balance you can spend on Arc instantly.</p>
       <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Deposit from">
         {Object.values(network.sources).map((s) => (
           <button key={s.key} role="radio" aria-checked={s.key === source.key} onClick={() => setSourceKey(s.key)} disabled={busy}
-            className={`min-h-11 rounded-full border px-4 text-sm ${s.key === source.key ? "border-accent text-accent" : "border-line text-zinc-300"}`}>
+            className={`min-h-11 rounded-full border px-4 text-sm ${s.key === source.key ? "border-accent text-accent" : "border-line text-muted"}`}>
             {s.name}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-sm text-zinc-500">Wallet on {source.name}: ${formatUsdc(available)}</p>
+      <p className="mt-3 text-sm text-subtle">Wallet on {source.name}: ${formatUsdc(available)}</p>
       <div className="mt-3">
         <AmountField value={amount} onChange={setAmount} />
         {tooMuch && <p className="-mt-4 mb-2 text-sm text-red-400">More than your {source.name} balance.</p>}
@@ -96,7 +96,7 @@ export default function DepositCard() {
       </Button>
       {step >= 0 && <div className="mt-5"><Steps steps={steps} /></div>}
       {done && source.key !== "arc" && (
-        <p className="mt-4 text-sm text-zinc-400">Appears in your Gateway balance after {source.name} finalises — this can take several minutes.</p>
+        <p className="mt-4 text-sm text-muted">Appears in your Gateway balance after {source.name} finalises — this can take several minutes.</p>
       )}
     </Card>
   );

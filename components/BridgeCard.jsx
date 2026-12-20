@@ -31,22 +31,22 @@ export default function BridgeCard() {
     return (
       <Card>
         <h2 className="text-lg font-semibold">Bridge to Arc</h2>
-        <p className="mt-1 text-sm text-zinc-400">Bridging needs a wallet on the source chain. Passkey wallets live on Arc only, so use a browser wallet to bridge, then send to your Arc address.</p>
+        <p className="mt-1 text-sm text-muted">Bridging needs a wallet on the source chain. Passkey wallets live on Arc only, so use a browser wallet to bridge, then send to your Arc address.</p>
       </Card>
     );
 
   return (
     <Card>
       <h2 className="text-lg font-semibold">Bridge to Arc</h2>
-      <p className="mt-1 text-sm text-zinc-400">
+      <p className="mt-1 text-sm text-muted">
         Move USDC from another chain into your Arc wallet with Circle Bridge Kit (CCTP).
       </p>
 
       {status === "done" ? (
         <div className="mt-5 text-center">
-          <CheckCircle2 className="mx-auto text-emerald-400" size={44} />
+          <CheckCircle2 className="mx-auto text-success" size={44} />
           <p className="mt-2 font-semibold">${formatUsdc(parsed.ok ? parsed.value : 0n)} sent to Arc</p>
-          <p className="text-sm text-zinc-400">Minus Circle&apos;s relay fee. It shows in your Arc balance within a minute.</p>
+          <p className="text-sm text-muted">Minus Circle&apos;s relay fee. It shows in your Arc balance within a minute.</p>
           <Button variant="secondary" className="mt-4 w-full" onClick={() => { reset(); setAmount(""); }}>Bridge again</Button>
         </div>
       ) : status === "idle" ? (
@@ -54,7 +54,7 @@ export default function BridgeCard() {
           <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Bridge from">
             {routes.map((r) => (
               <button key={r.id} role="radio" aria-checked={r.id === from.id} onClick={() => setFromId(r.id)}
-                className={`min-h-11 rounded-full border px-4 text-sm ${r.id === from.id ? "border-accent text-accent" : "border-line text-zinc-300"}`}>
+                className={`min-h-11 rounded-full border px-4 text-sm ${r.id === from.id ? "border-accent text-accent" : "border-line text-muted"}`}>
                 {r.name}
               </button>
             ))}
@@ -62,8 +62,8 @@ export default function BridgeCard() {
           <div className="mt-4">
             <AmountField value={amount} onChange={setAmount} />
           </div>
-          {amountError && <p className="mt-2 text-sm text-amber-300">{amountError}</p>}
-          <p className="mt-3 text-xs text-zinc-500">
+          {amountError && <p className="mt-2 text-sm text-warn">{amountError}</p>}
+          <p className="mt-3 text-xs text-subtle">
             You approve and send on {from.name}; Circle then mints on Arc for you, so you need no gas on Arc.
             Circle&apos;s relay fee (a few cents) comes out of the amount.
           </p>
@@ -77,7 +77,7 @@ export default function BridgeCard() {
         </>
       ) : (
         <div className="mt-5">
-          <p className="mb-3 text-sm text-zinc-400">${formatUsdc(parsed.ok ? parsed.value : 0n)} from {from.name} → {network.arc.name}</p>
+          <p className="mb-3 text-sm text-muted">${formatUsdc(parsed.ok ? parsed.value : 0n)} from {from.name} → {network.arc.name}</p>
           <Steps steps={steps.map((s) => ({ label: s.label, state: s.state }))} />
           {error && <p className="mt-4 text-sm text-red-400" role="alert">{error}</p>}
           {status === "error" && (
@@ -86,7 +86,7 @@ export default function BridgeCard() {
               <Button variant="secondary" onClick={reset}>Start over</Button>
             </div>
           )}
-          {busy && <p className="mt-4 text-xs text-zinc-500">Circle&apos;s attestation can take a minute on testnet.</p>}
+          {busy && <p className="mt-4 text-xs text-subtle">Circle&apos;s attestation can take a minute on testnet.</p>}
         </div>
       )}
     </Card>

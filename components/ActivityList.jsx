@@ -29,9 +29,9 @@ export default function ActivityList() {
           {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-panel" />)}
         </div>
       ) : error ? (
-        <p className="text-sm text-zinc-500">Could not load activity right now.</p>
+        <p className="text-sm text-subtle">Could not load activity right now.</p>
       ) : !items.length ? (
-        <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-zinc-500">No USDC activity on Arc yet.</p>
+        <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-subtle">No USDC activity on Arc yet.</p>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
           {items.map((a) => {
@@ -39,15 +39,15 @@ export default function ActivityList() {
             const who = a.counterparty === zeroAddress ? "Circle Gateway" : shortAddress(a.counterparty);
             return (
               <li key={`${a.hash}:${a.logIndex}`}>
-                <a href={`${network.explorer}/tx/${a.hash}`} target="_blank" rel="noreferrer" className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-white/5">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${In ? "bg-emerald-500/15 text-emerald-400" : "bg-zinc-700/40 text-zinc-300"}`}>
+                <a href={`${network.explorer}/tx/${a.hash}`} target="_blank" rel="noreferrer" className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-fg/5">
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${In ? "bg-success/15 text-success" : "bg-line/60 text-muted"}`}>
                     {In ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{In ? `From ${who}` : `To ${who}`}</span>
-                    <span className="block text-xs text-zinc-500">{[a.label, when(a.ts)].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-xs text-subtle">{[a.label, when(a.ts)].filter(Boolean).join(" · ")}</span>
                   </span>
-                  <span className={`font-mono font-semibold ${In ? "text-emerald-400" : "text-white"}`}>
+                  <span className={`font-mono font-semibold ${In ? "text-success" : "text-fg"}`}>
                     {In ? "+" : "−"}${formatUsdc(a.value)}
                   </span>
                 </a>

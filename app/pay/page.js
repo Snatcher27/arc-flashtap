@@ -55,11 +55,11 @@ function PayScreen() {
   return (
     <div>
       <h1 className="text-3xl font-bold">Pay</h1>
-      <p className="mt-1 text-zinc-400">Hold your phone near the merchant&apos;s phone and tap listen.</p>
+      <p className="mt-1 text-muted">Hold your phone near the merchant&apos;s phone and tap listen.</p>
 
       <div className="my-8 flex justify-center">
         <button onClick={toggleMic} aria-pressed={micOn}
-          className={`flex h-44 w-44 flex-col items-center justify-center gap-2 rounded-full border-4 font-semibold transition ${micOn ? "ft-pulse border-accent bg-accent/10 text-accent" : "border-line bg-panel text-white hover:border-accent"}`}>
+          className={`flex h-44 w-44 flex-col items-center justify-center gap-2 rounded-full border-4 font-semibold transition ${micOn ? "ft-pulse border-accent bg-accent/10 text-accent" : "border-line bg-panel text-fg hover:border-accent"}`}>
           <Ear size={44} />
           {micOn ? "Listening… tap to stop" : "Tap to listen"}
         </button>

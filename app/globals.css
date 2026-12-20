@@ -44,7 +44,7 @@
   --accent: #2563EB;
   --accent-2: #4F46E5;
   --accent-fg: #FFFFFF;
-  --success: #059669;
+  --success: #047857;
   --warn: #B45309;
 }
 
@@ -89,7 +89,7 @@ body {
 
 /* Receipt print: white paper, no app chrome. */
 @media print {
-  body { background: #fff !important; color: #000 !important; }
+  body { background: #fff !important; color: #000 !important; transition: none !important; }
   header, nav, .ft-no-print { display: none !important; }
   main { padding: 0 !important; }
   .ft-print { background: #fff !important; color: #000 !important; border-color: #ccc !important; }

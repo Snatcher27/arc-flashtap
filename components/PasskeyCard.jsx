@@ -27,10 +27,10 @@ export default function PasskeyCard() {
   if (isConnected) {
     if (connector?.id !== "circlePasskey" || acked) return null;
     return (
-      <Card className="border-amber-400/40">
+      <Card className="border-warn/40">
         <div className="flex gap-3">
-          <ShieldAlert className="shrink-0 text-amber-300" size={22} />
-          <p className="text-sm text-zinc-200">
+          <ShieldAlert className="shrink-0 text-warn" size={22} />
+          <p className="text-sm text-fg">
             Your wallet is tied to this device&apos;s passkey (synced by iCloud/Google if enabled). Lose the passkey = lose the wallet. Keep small amounts.
           </p>
         </div>
@@ -61,12 +61,12 @@ export default function PasskeyCard() {
         <Fingerprint className="text-accent" size={22} />
         <h2 className="text-lg font-semibold">New to crypto?</h2>
       </div>
-      <p className="mt-1 text-sm text-zinc-400">Create a wallet with your fingerprint or face. No app, no seed phrase, no gas fees on Arc.</p>
+      <p className="mt-1 text-sm text-muted">Create a wallet with your fingerprint or face. No app, no seed phrase, no gas fees on Arc.</p>
       {available.ok ? (
         <>
-          <label className="mt-4 block text-sm text-zinc-400" htmlFor="pk-name">Wallet name</label>
+          <label className="mt-4 block text-sm text-muted" htmlFor="pk-name">Wallet name</label>
           <input id="pk-name" value={username} maxLength={20} onChange={(e) => setUsername(e.target.value)} placeholder="FlashTap user"
-            className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-black/30 px-4 text-white outline-none focus:border-accent" />
+            className="mt-1 min-h-11 w-full rounded-2xl border border-line bg-field/60 px-4 text-fg outline-none focus:border-accent" />
           <Button className="mt-3 w-full" disabled={!!busy || !passkey} onClick={() => go("register")}>
             {busy === "register" ? "Waiting for passkey…" : "Create wallet with passkey"}
           </Button>
@@ -75,7 +75,7 @@ export default function PasskeyCard() {
           </Button>
         </>
       ) : (
-        <p className="mt-3 text-sm text-zinc-500">{available.reason}</p>
+        <p className="mt-3 text-sm text-subtle">{available.reason}</p>
       )}
       {error && <p className="mt-3 text-sm text-red-400" role="alert">{error}</p>}
     </Card>

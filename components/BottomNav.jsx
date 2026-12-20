@@ -21,7 +21,7 @@ export default function BottomNav() {
           const active = isTabActive(href, path);
           return (
             <li key={href}>
-              <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${active ? "text-accent" : "text-zinc-400"}`}>
+              <Link href={href} aria-current={active ? "page" : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-1 text-xs ${active ? "text-accent" : "text-muted"}`}>
                 <Icon size={22} />
                 {label}
               </Link>

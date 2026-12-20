@@ -16,7 +16,7 @@ export default function AppHeader() {
       )}
       <div className="mx-auto flex h-16 max-w-md items-center justify-between gap-2 px-4">
         <Link href={APP_HOME} className="flex min-h-11 items-center gap-2 text-lg font-bold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-black"><Zap size={18} /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-accent-fg"><Zap size={18} /></span>
           FlashTap
         </Link>
         <div className="flex items-center gap-2">

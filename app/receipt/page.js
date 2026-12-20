@@ -13,8 +13,8 @@ import Card from "@/components/ui/Card";
 
 const Row = ({ label, children }) => (
   <div>
-    <dt className="text-xs text-zinc-500">{label}</dt>
-    <dd className="break-all font-mono text-sm text-zinc-200">{children}</dd>
+    <dt className="text-xs text-subtle">{label}</dt>
+    <dd className="break-all font-mono text-sm text-fg">{children}</dd>
   </div>
 );
 
@@ -35,24 +35,24 @@ function ReceiptScreen() {
     return () => { live = false; };
   }, [valid, net, tx, key]);
 
-  if (valid && result.key !== key) return <p className="text-center text-zinc-400">Checking Arc…</p>;
+  if (valid && result.key !== key) return <p className="text-center text-muted">Checking Arc…</p>;
   const r = valid ? result.receipt : null;
   if (!r)
     return (
       <Card className="text-center">
         <p className="text-xl font-semibold">Not a FlashTap payment</p>
-        <p className="mt-2 text-sm text-zinc-400">This link does not point at a USDC payment on Arc {net ? net.label : ""}.</p>
+        <p className="mt-2 text-sm text-muted">This link does not point at a USDC payment on Arc {net ? net.label : ""}.</p>
       </Card>
     );
 
   const via = r.kind === "gateway" ? `via Circle Gateway (from ${net.sources[r.sourceKey]?.name ?? "another chain"})` : "direct on Arc";
   return (
     <Card className="ft-print">
-      <div className="flex items-center gap-2 text-emerald-400">
+      <div className="flex items-center gap-2 text-success">
         <BadgeCheck size={20} /> <span className="text-sm font-semibold">Verified on Arc {net.label}</span>
       </div>
-      <p className="mt-3 text-4xl font-bold">${formatUsdc(r.value)} <span className="text-base font-normal text-zinc-400">USDC</span></p>
-      <p className="mt-1 text-sm text-zinc-400">{new Date(r.time * 1000).toLocaleString()} · {via}</p>
+      <p className="mt-3 text-4xl font-bold">${formatUsdc(r.value)} <span className="text-base font-normal text-muted">USDC</span></p>
+      <p className="mt-1 text-sm text-muted">{new Date(r.time * 1000).toLocaleString()} · {via}</p>
       <dl className="mt-4 space-y-3">
         <Row label="From">{r.from}</Row>
         <Row label="To">{r.to}</Row>
@@ -60,7 +60,7 @@ function ReceiptScreen() {
       </dl>
       {invoice && (
         <div className="mt-4">
-          <p className="mb-1 text-xs text-zinc-500">From invoice (not on-chain)</p>
+          <p className="mb-1 text-xs text-subtle">From invoice (not on-chain)</p>
           <InvoiceView invoice={invoice} />
         </div>
       )}

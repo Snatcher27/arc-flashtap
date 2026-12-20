@@ -76,10 +76,10 @@ export default function RequestPage() {
     return (
       <Card className="text-center">
         {live.invoice && <InvoiceView invoice={live.invoice} />}
-        <p className="text-sm text-zinc-400">{live.invoice ? "Invoice" : "Request"}</p>
+        <p className="text-sm text-muted">{live.invoice ? "Invoice" : "Request"}</p>
         <p className="text-5xl font-bold tracking-tight">${formatUsdc(live.request.amount)}</p>
-        {!live.invoice && live.request.note && <p className="mt-1 text-zinc-300">“{live.request.note}”</p>}
-        <p className="mb-5 mt-2 text-sm text-zinc-500">
+        {!live.invoice && live.request.note && <p className="mt-1 text-muted">“{live.request.note}”</p>}
+        <p className="mb-5 mt-2 text-sm text-subtle">
           {live.invoice
             ? "Send the link to your client. They can pay from any chain via Circle Gateway. This screen turns green when it's paid."
             : "Scan, tap the link, or hear the chirp. This screen turns green when it's paid."}
@@ -92,7 +92,7 @@ export default function RequestPage() {
   return (
     <div>
       <h1 className="text-3xl font-bold">Request</h1>
-      <p className="mt-1 text-zinc-400">Make a link or QR anyone can pay from their Gateway balance or Arc wallet.</p>
+      <p className="mt-1 text-muted">Make a link or QR anyone can pay from their Gateway balance or Arc wallet.</p>
       <Card className="mt-6">
         {!address ? (
           <Button className="w-full" onClick={openConnectModal}>Connect wallet to request</Button>
@@ -101,32 +101,32 @@ export default function RequestPage() {
             <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-line p-1" role="tablist" aria-label="Request type">
               {[["quick", "Quick request"], ["invoice", "Invoice"]].map(([id, label]) => (
                 <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
-                  className={`min-h-10 rounded-xl text-sm font-semibold ${mode === id ? "bg-accent text-black" : "text-zinc-400"}`}>{label}</button>
+                  className={`min-h-10 rounded-xl text-sm font-semibold ${mode === id ? "bg-accent text-accent-fg" : "text-muted"}`}>{label}</button>
               ))}
             </div>
             <AmountField value={amount} onChange={setAmount} />
             {mode === "quick" ? (
               <label className="mt-4 block">
-                <span className="text-sm text-zinc-400">What&apos;s it for? (optional)</span>
+                <span className="text-sm text-muted">What&apos;s it for? (optional)</span>
                 <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={24} placeholder="Dinner split, rent…"
-                  className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
+                  className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
               </label>
             ) : (
               <>
                 <label className="mt-4 block">
-                  <span className="text-sm text-zinc-400">Your name or business</span>
+                  <span className="text-sm text-muted">Your name or business</span>
                   <input value={inv.name} onChange={(e) => setInv({ ...inv, name: e.target.value })} maxLength={40} placeholder="Anuj Studio"
-                    className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
+                    className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
                 </label>
                 <label className="mt-4 block">
-                  <span className="text-sm text-zinc-400">For</span>
+                  <span className="text-sm text-muted">For</span>
                   <textarea value={inv.forText} onChange={(e) => setInv({ ...inv, forText: e.target.value })} maxLength={140} rows={2} placeholder="Logo design, 2 rounds of changes"
-                    className="mt-2 w-full rounded-2xl border border-line bg-black px-4 py-3 text-white outline-none focus:border-accent" />
+                    className="mt-2 w-full rounded-2xl border border-line bg-field px-4 py-3 text-fg outline-none focus:border-accent" />
                 </label>
                 <label className="mt-4 block">
-                  <span className="text-sm text-zinc-400">Due date (optional)</span>
+                  <span className="text-sm text-muted">Due date (optional)</span>
                   <input type="date" value={inv.due} onChange={(e) => setInv({ ...inv, due: e.target.value })}
-                    className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-black px-4 text-white outline-none focus:border-accent" />
+                    className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
                 </label>
               </>
             )}

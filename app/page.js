@@ -50,7 +50,7 @@ const TRUST = [
 function OpenApp({ className = "" }) {
   return (
     <Link href={APP_HOME}
-      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-accent px-6 font-semibold text-black transition hover:bg-yellow-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}>
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-accent to-accent-2 px-6 font-semibold text-accent-fg shadow-lg shadow-accent/20 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${className}`}>
       Open app <ArrowRight size={18} />
     </Link>
   );
@@ -61,7 +61,7 @@ export default function Landing() {
     <div className="min-h-screen overflow-x-hidden">
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <span className="flex items-center gap-2 text-lg font-bold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-black"><Zap size={18} /></span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-accent-fg"><Zap size={18} /></span>
           FlashTap
         </span>
         <div className="flex items-center gap-2">
@@ -77,12 +77,12 @@ export default function Landing() {
           <div>
             <p className="text-sm font-semibold uppercase tracking-widest text-accent">USDC payments on Arc</p>
             <h1 className="mt-3 text-5xl font-bold leading-[1.05] tracking-tight sm:text-6xl">Get paid. From anywhere.</h1>
-            <p className="mt-5 max-w-lg text-lg text-zinc-400">
+            <p className="mt-5 max-w-lg text-lg text-muted">
               Get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <OpenApp />
-              <a href="#how" className="inline-flex min-h-12 items-center rounded-2xl border border-line px-6 font-semibold hover:border-zinc-500">
+              <a href="#how" className="inline-flex min-h-12 items-center rounded-2xl border border-line px-6 font-semibold hover:border-subtle">
                 How it works ↓
               </a>
             </div>
@@ -97,8 +97,8 @@ export default function Landing() {
               <div key={title} className="rounded-3xl border border-line bg-panel p-6">
                 <Icon className="text-accent" size={28} />
                 <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-                <p className="mt-2 text-zinc-500">{problem}</p>
-                <p className="mt-2 text-zinc-200">{answer}</p>
+                <p className="mt-2 text-subtle">{problem}</p>
+                <p className="mt-2 text-fg">{answer}</p>
               </div>
             ))}
           </div>
@@ -112,10 +112,10 @@ export default function Landing() {
                 <li key={title} className="rounded-3xl border border-line bg-panel p-6">
                   <div className="flex items-center gap-3">
                     <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-accent/15 text-accent"><Icon size={22} /></span>
-                    <span className="text-sm text-zinc-500">Step {i + 1}</span>
+                    <span className="text-sm text-subtle">Step {i + 1}</span>
                   </div>
                   <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-                  <p className="mt-2 text-zinc-400">{text}</p>
+                  <p className="mt-2 text-muted">{text}</p>
                 </li>
               ))}
             </ol>
@@ -124,13 +124,13 @@ export default function Landing() {
 
         <section className="mx-auto max-w-6xl px-5 py-20">
           <h2 className="text-3xl font-bold tracking-tight">Built on Arc and Circle</h2>
-          <p className="mt-2 max-w-2xl text-zinc-400">The chirp only carries the request. The money moves through Circle&apos;s infrastructure and settles on Arc.</p>
+          <p className="mt-2 max-w-2xl text-muted">The chirp only carries the request. The money moves through Circle&apos;s infrastructure and settles on Arc.</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {STACK.map(({ Icon, title, text }) => (
               <div key={title} className="rounded-3xl border border-line bg-panel p-6">
                 <Icon className="text-accent" size={28} />
                 <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-                <p className="mt-2 text-zinc-400">{text}</p>
+                <p className="mt-2 text-muted">{text}</p>
               </div>
             ))}
           </div>
@@ -141,8 +141,8 @@ export default function Landing() {
             <h2 className="flex items-center gap-3 text-3xl font-bold tracking-tight"><ShieldCheck className="text-accent" size={30} /> Safe by default</h2>
             <ul className="mt-8 grid gap-3 md:grid-cols-2">
               {TRUST.map((line) => (
-                <li key={line} className="flex items-start gap-3 text-zinc-300">
-                  <Check className="mt-0.5 shrink-0 text-emerald-400" size={20} /> {line}
+                <li key={line} className="flex items-start gap-3 text-muted">
+                  <Check className="mt-0.5 shrink-0 text-success" size={20} /> {line}
                 </li>
               ))}
             </ul>
@@ -151,12 +151,12 @@ export default function Landing() {
 
         <section className="mx-auto max-w-6xl px-5 py-20 text-center">
           <h2 className="text-4xl font-bold tracking-tight">Try it with two phones.</h2>
-          <p className="mx-auto mt-3 max-w-md text-zinc-400">Open FlashTap on both: one in Merchant mode, one on Pay. Then just listen.</p>
+          <p className="mx-auto mt-3 max-w-md text-muted">Open FlashTap on both: one in Merchant mode, one on Pay. Then just listen.</p>
           <OpenApp className="mt-8" />
         </section>
       </main>
 
-      <footer className="border-t border-line py-8 text-center text-sm text-zinc-500">
+      <footer className="border-t border-line py-8 text-center text-sm text-subtle">
         FlashTap · Get paid in USDC on Arc with Circle Gateway, Bridge Kit and Modular Wallets · <Link href="/demo" className="underline-offset-4 hover:underline">Demo guide</Link>
       </footer>
     </div>

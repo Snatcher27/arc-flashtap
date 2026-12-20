@@ -22,7 +22,7 @@ export default function DemoPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold">Demo guide</h1>
-        <p className="mt-2 text-zinc-400">
+        <p className="mt-2 text-muted">
           FlashTap lets anyone get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds on Arc.
           It uses Circle Gateway, Bridge Kit and Modular Wallets. Everything below runs on Arc Testnet.
         </p>
@@ -49,9 +49,9 @@ export default function DemoPage() {
               <Card className="flex gap-4">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-accent/15 text-accent"><Icon size={20} /></span>
                 <div>
-                  <p className="text-xs text-zinc-500">Step {i + 1}</p>
+                  <p className="text-xs text-subtle">Step {i + 1}</p>
                   <h3 className="font-semibold">{title}</h3>
-                  <p className="mt-1 text-sm text-zinc-400">{text}</p>
+                  <p className="mt-1 text-sm text-muted">{text}</p>
                 </div>
               </Card>
             </li>
@@ -59,7 +59,7 @@ export default function DemoPage() {
         </ol>
       </section>
 
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-subtle">
         No microphone? Every request also has a QR code and a link. <Link href="/app" className="text-accent underline-offset-4 hover:underline">Open the app</Link>
       </p>
     </div>

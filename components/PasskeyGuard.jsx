@@ -16,9 +16,9 @@ export default function PasskeyGuard({ children }) {
   return (
     <Card className="text-center">
       <Fingerprint className="mx-auto text-accent" size={40} />
-      <p className="mt-3 text-zinc-200">{reason}</p>
+      <p className="mt-3 text-fg">{reason}</p>
       <Button className="mt-4 w-full" onClick={() => setNetwork("testnet")}>Switch to Testnet</Button>
-      <p className="mt-3 text-xs text-zinc-500">Or disconnect the passkey wallet from the account menu to use a browser wallet on Mainnet.</p>
+      <p className="mt-3 text-xs text-subtle">Or disconnect the passkey wallet from the account menu to use a browser wallet on Mainnet.</p>
     </Card>
   );
 }
