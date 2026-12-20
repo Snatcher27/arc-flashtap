@@ -2,9 +2,9 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createPublicClient, http } from "viem";
-import { BadgeCheck, ExternalLink, Printer } from "lucide-react";
+import { BadgeCheck, ExternalLink, Printer, RefreshCw } from "lucide-react";
 import { NETWORKS } from "@/lib/chains";
-import { readReceipt } from "@/lib/receipt";
+import { readReceiptRetry } from "@/lib/receipt";
 import { invoiceFromUrl } from "@/lib/invoice";
 import { formatUsdc } from "@/lib/money";
 import InvoiceView from "@/components/InvoiceView";
@@ -24,18 +24,32 @@ function ReceiptScreen() {
   const tx = params.get("tx");
   const valid = !!net && /^0x[0-9a-fA-F]{64}$/.test(tx ?? "");
   const invoice = useMemo(() => invoiceFromUrl(params), [params]);
-  const [result, setResult] = useState({ key: null, receipt: null });
-  const key = `${net?.id}:${tx}`;
+  const [result, setResult] = useState({ key: null, receipt: null, failed: false });
+  const [attempt, setAttempt] = useState(0);
+  const key = `${net?.id}:${tx}:${attempt}`;
 
   useEffect(() => {
     if (!valid) return;
     let live = true;
     const client = createPublicClient({ chain: net.arc, transport: http() });
-    readReceipt(client, net, tx).then((receipt) => live && setResult({ key, receipt }));
+    readReceiptRetry(client, net, tx).then(
+      (receipt) => live && setResult({ key, receipt, failed: false }),
+      () => live && setResult({ key, receipt: null, failed: true }),
+    );
     return () => { live = false; };
   }, [valid, net, tx, key]);
 
   if (valid && result.key !== key) return <p className="text-center text-muted">Checking Arc…</p>;
+  if (valid && result.failed)
+    return (
+      <Card className="text-center">
+        <p className="text-xl font-semibold">Couldn’t reach Arc</p>
+        <p className="mt-2 text-sm text-muted">The network didn’t answer, so this payment isn’t checked yet. It is not an error in the payment.</p>
+        <Button variant="secondary" className="mt-4 w-full" onClick={() => setAttempt((a) => a + 1)}>
+          <RefreshCw size={18} /> Try again
+        </Button>
+      </Card>
+    );
   const r = valid ? result.receipt : null;
   if (!r)
     return (
