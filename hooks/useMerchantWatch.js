@@ -33,7 +33,7 @@ export function useMerchantWatch(request, fromBlock) {
         const latest = await client.getBlockNumber();
         while (!stopped && cursor <= latest) {
           const to = cursor + MAX_SPAN < latest ? cursor + MAX_SPAN : latest;
-          payments.push(...(await collectPayments(client, network, request.to, cursor, to)));
+          payments.push(...(await collectPayments(client, network, request.to, cursor, to, { values: [request.amount] })));
           cursor = to + 1n;
         }
         const hit = assignPayments(set, payments).get(request.id);

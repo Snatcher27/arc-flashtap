@@ -8,6 +8,7 @@ import { buildBurnIntent, burnIntentTypedData, submitTransfer, waitForAttestatio
 import { initialPay, isUserRejection, payReducer } from "@/lib/payFlow";
 import { saveLabel } from "@/lib/activity";
 import { decodeRequest } from "@/lib/payload";
+import { tagSuffix } from "@/lib/tag";
 import { useNetwork } from "@/lib/network";
 import { startListening } from "@/lib/sound";
 
@@ -68,7 +69,7 @@ export function usePay() {
           dispatch({ type: "ATTESTED" });
           hash = await writeContractAsync({ chainId: arc.id, address: network.gatewayMinter, abi: gatewayMinterAbi, functionName: "gatewayMint", args: [att.attestation, att.signature] });
         } else {
-          hash = await writeContractAsync({ chainId: arc.id, address: ARC_USDC, abi: erc20Abi, functionName: "transfer", args: [req.to, req.amount] });
+          hash = await writeContractAsync({ chainId: arc.id, address: ARC_USDC, abi: erc20Abi, functionName: "transfer", args: [req.to, req.amount], dataSuffix: tagSuffix(req.id) });
         }
         t0 = performance.now();
         const receipt = await waitForTransactionReceipt(config, { chainId: arc.id, hash });

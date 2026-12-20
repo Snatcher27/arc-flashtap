@@ -43,8 +43,12 @@ Works on **Arc Testnet and Arc Mainnet** (passkey wallets are Testnet only for n
 Everything runs in the browser. A payment counts only when it is on Arc:
 
 - **Gateway mints** carry the request id inside the attestation salt, so they match their request exactly ("Paid").
-- **Direct transfers** match by recipient and exact amount. One transfer settles **at most one** open request: the
-  oldest one created before it ("Paid · matched by amount"). See `lib/assign.js`.
+- **Direct transfers** made in FlashTap carry a tag after the transfer calldata: `FLTP` + the 4-byte request id
+  (`lib/tag.js`), so they match their request exactly too. Untagged transfers (other wallets, older payments) match by
+  recipient and exact amount; one settles **at most one** open request, the oldest created before it
+  ("Paid · matched by amount"). See `lib/assign.js`.
+- **No double pay:** before showing Pay, the pay screen looks back ~200k blocks for a Gateway mint or tagged transfer
+  of this exact request and shows "Already paid" with the receipt instead (`findPaid` in `lib/match.js`).
 - **Receipts** (`/receipt?net=…&tx=…`) are rebuilt from the transaction itself (`lib/receipt.js`); a link to anything
   that is not a USDC payment shows "Not a FlashTap payment". Invoice text in a link is labelled "not on-chain".
 
@@ -96,6 +100,8 @@ Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 - Passkey wallets: Arc Testnet only; they pay directly on Arc (no Gateway pay or Bridge yet).
 - Lose the passkey, lose the wallet. Keep small amounts.
 - My invoices checks the last ~200k blocks; older invoices show Waiting.
+- A paid link can't be switched off on-chain: anyone can still send USDC to the address from another wallet.
+  FlashTap's own pay screen refuses it ("Already paid"), but only for Gateway or tagged payments in the last ~200k blocks.
 - Native-USDC sends from other wallets on Arc log from a system address and are not matched; ERC-20 USDC transfers are.
 - On Mainnet the activity feed reads recent RPC logs only ("Last few hours only").
 - The name in a request link is set by whoever made the link. The pay screen says so; the address is what counts.

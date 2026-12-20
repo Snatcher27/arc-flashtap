@@ -29,7 +29,7 @@ export function useInvoiceStatus(me) {
       const payments = [];
       while (cursor <= latest) {
         const end = cursor + SPAN < latest ? cursor + SPAN : latest;
-        payments.push(...(await collectPayments(client, network, me, cursor, end)));
+        payments.push(...(await collectPayments(client, network, me, cursor, end, { values: invoices.map((x) => x.request.amount) })));
         cursor = end + 1n;
       }
       const requests = invoices.map((x) => ({ ...x.request, createdBlock: x.createdBlock, createdAt: x.createdAt }));

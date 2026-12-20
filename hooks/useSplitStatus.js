@@ -28,7 +28,7 @@ export function useSplitStatus(shares, fromBlock) {
         const latest = await client.getBlockNumber();
         while (!stopped && cursor <= latest) {
           const end = cursor + MAX_SPAN < latest ? cursor + MAX_SPAN : latest;
-          payments.push(...(await collectPayments(client, network, to, cursor, end)));
+          payments.push(...(await collectPayments(client, network, to, cursor, end, { values: shares.map((s) => s.amount) })));
           cursor = end + 1n;
         }
         const statuses = assignPayments(shares, payments);

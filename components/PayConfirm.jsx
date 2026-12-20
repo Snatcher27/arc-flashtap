@@ -1,5 +1,8 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
+import { CircleCheck } from "lucide-react";
+import { usePaidCheck } from "@/hooks/usePaidCheck";
 import { useAccount } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { chooseSource, maxFeeFor } from "@/lib/gateway";
@@ -40,6 +43,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
   const gw = useGatewayBalances(address);
   const wallet = useUsdcBalances(address);
   const [picked, setPicked] = useState(null);
+  const paid = usePaidCheck(req);
 
   const busy = step !== "confirm";
   const fee = maxFeeFor(req.amount);
@@ -80,7 +84,14 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
         </p>
       )}
 
-      {!address ? (
+      {!busy && paid.status === "paid" ? (
+        <div className="mt-5 rounded-2xl border border-line bg-field p-4" role="status">
+          <p className="flex items-center gap-2 font-semibold text-success"><CircleCheck size={20} /> Already paid</p>
+          <p className="mt-1 text-sm text-muted">This request was paid on Arc. Paying again would send the money twice. If more is owed, ask for a new request.</p>
+          <Link href={`/receipt?net=${network.id}&tx=${paid.payment.txHash}`} className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl bg-accent font-semibold text-accent-fg">View receipt</Link>
+          <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>Back</Button>
+        </div>
+      ) : !address ? (
         <Button className="mt-5 w-full" onClick={openConnectModal}>Connect wallet to pay</Button>
       ) : busy ? (
         <div className="mt-5">
@@ -111,9 +122,10 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
               ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
               : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets."}
           </p>
+          {paid.status === "unknown" && <p className="mt-3 text-sm text-warn" role="alert">Couldn&apos;t check whether this was already paid. Ask the merchant before paying.</p>}
           {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
-          <Button className="mt-5 w-full" disabled={!selected || wrongNetwork} onClick={() => onPay(selected)}>
-            Pay ${formatUsdc(req.amount)}
+          <Button className="mt-5 w-full" disabled={!selected || wrongNetwork || paid.status === "checking"} onClick={() => onPay(selected)}>
+            {paid.status === "checking" ? "Checking it isn't paid yet…" : `Pay $${formatUsdc(req.amount)}`}
           </Button>
           <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>Cancel</Button>
         </>
