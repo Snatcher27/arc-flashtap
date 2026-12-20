@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Check, Ear, Fingerprint, Globe2, Laptop, Layers, ShieldCheck, Store, Users, Volume2, Zap } from "lucide-react";
 import SoundWaves from "@/components/landing/SoundWaves";
 import { APP_HOME } from "@/lib/routes";
+import ThemeToggle from "@/components/ThemeToggle";
 
 const STEPS = [
   { Icon: Volume2, title: "Chirp", text: "The merchant types an amount. Their phone plays a two-second chirp that carries the request." },
@@ -63,9 +64,12 @@ export default function Landing() {
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-accent text-black"><Zap size={18} /></span>
           FlashTap
         </span>
-        <Link href={APP_HOME} className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:border-accent">
-          Open app
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <Link href={APP_HOME} className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold hover:border-accent">
+            Open app
+          </Link>
+        </div>
       </header>
 
       <main>

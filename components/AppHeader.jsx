@@ -5,6 +5,7 @@ import { Zap } from "lucide-react";
 import { useNetwork } from "@/lib/network";
 import { APP_HOME } from "@/lib/routes";
 import NetworkSwitch from "./NetworkSwitch";
+import ThemeToggle from "./ThemeToggle";
 
 export default function AppHeader() {
   const { network } = useNetwork();
@@ -19,6 +20,7 @@ export default function AppHeader() {
           FlashTap
         </Link>
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <NetworkSwitch />
           <ConnectButton chainStatus="none" showBalance={false} accountStatus="avatar" />
         </div>
