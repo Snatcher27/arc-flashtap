@@ -1,9 +1,9 @@
 "use client";
 import Link from "next/link";
-import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { Zap } from "lucide-react";
 import { useNetwork } from "@/lib/network";
 import { APP_HOME } from "@/lib/routes";
+import AccountButton from "./AccountButton";
 import NetworkSwitch from "./NetworkSwitch";
 import ThemeToggle from "./ThemeToggle";
 
@@ -22,7 +22,7 @@ export default function AppHeader() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <NetworkSwitch />
-          <ConnectButton chainStatus="none" showBalance={false} accountStatus="avatar" />
+          <AccountButton />
         </div>
       </div>
     </header>
