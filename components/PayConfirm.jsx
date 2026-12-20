@@ -65,7 +65,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null }) {
       <AddressView address={req.to} />
 
       {wrongNetwork && (
-        <p className="mt-4 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-red-300" role="alert">
+        <p className="mt-4 rounded-2xl border border-red-500/50 bg-red-500/10 p-3 text-sm text-danger" role="alert">
           This request is for {NETWORKS[req.network].label}. You are on {network.label}. Switch network at the top to pay it.
         </p>
       )}
@@ -101,7 +101,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null }) {
               ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
               : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets."}
           </p>
-          {error && <p className="mt-3 text-sm text-red-400" role="alert">{error}</p>}
+          {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
           <Button className="mt-5 w-full" disabled={!selected || wrongNetwork} onClick={() => onPay(selected)}>
             Pay ${formatUsdc(req.amount)}
           </Button>

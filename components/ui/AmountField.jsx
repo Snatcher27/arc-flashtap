@@ -21,7 +21,7 @@ export default function AmountField({ value, onChange, label = "Amount", autoFoc
         />
         <span className="text-sm font-medium text-subtle">USDC</span>
       </div>
-      <span className="mt-1 block min-h-5 text-sm text-red-400" role={error ? "alert" : undefined}>{error}</span>
+      <span className="mt-1 block min-h-5 text-sm text-danger" role={error ? "alert" : undefined}>{error}</span>
     </label>
   );
 }

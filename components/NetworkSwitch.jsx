@@ -12,7 +12,7 @@ export default function NetworkSwitch() {
     <>
       <button
         onClick={() => (isMain ? setNetwork("testnet") : setConfirming(true))}
-        className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${isMain ? "border-red-500 bg-red-500/15 text-red-300" : "border-line text-muted"}`}
+        className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${isMain ? "border-red-500 bg-red-500/15 text-danger" : "border-line text-muted"}`}
         aria-label={`Network: ${network.label}. Tap to switch.`}
       >
         {network.label}

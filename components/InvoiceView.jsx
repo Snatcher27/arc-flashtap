@@ -19,7 +19,7 @@ export default function InvoiceView({ invoice }) {
         {invoice.due && (
           <div className="flex gap-2">
             <dt className="w-12 shrink-0 text-subtle">Due</dt>
-            <dd className={overdue ? "text-red-400" : "text-fg"}>{invoice.due}{overdue && " · Overdue"}</dd>
+            <dd className={overdue ? "text-danger" : "text-fg"}>{invoice.due}{overdue && " · Overdue"}</dd>
           </div>
         )}
       </dl>

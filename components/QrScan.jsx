@@ -39,7 +39,7 @@ export default function QrScan({ onRequest }) {
   return (
     <div>
       <div id={id} className="overflow-hidden rounded-2xl border border-line bg-black" />
-      {error && <p className="mt-2 text-sm text-red-400" role="alert">{error}</p>}
+      {error && <p className="mt-2 text-sm text-danger" role="alert">{error}</p>}
     </div>
   );
 }

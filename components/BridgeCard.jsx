@@ -79,7 +79,7 @@ export default function BridgeCard() {
         <div className="mt-5">
           <p className="mb-3 text-sm text-muted">${formatUsdc(parsed.ok ? parsed.value : 0n)} from {from.name} → {network.arc.name}</p>
           <Steps steps={steps.map((s) => ({ label: s.label, state: s.state }))} />
-          {error && <p className="mt-4 text-sm text-red-400" role="alert">{error}</p>}
+          {error && <p className="mt-4 text-sm text-danger" role="alert">{error}</p>}
           {status === "error" && (
             <div className="mt-4 grid grid-cols-2 gap-3">
               {canRetry ? <Button onClick={retry}>Retry</Button> : <span />}

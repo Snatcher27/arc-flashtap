@@ -13,6 +13,7 @@
   --color-accent-fg: var(--accent-fg);
   --color-success: var(--success);
   --color-warn: var(--warn);
+  --color-danger: var(--danger);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -30,6 +31,7 @@
   --accent-fg: #0B1120;
   --success: #10B981;
   --warn: #FBBF24;
+  --danger: #F87171;
 }
 
 [data-theme="light"] {
@@ -46,6 +48,7 @@
   --accent-fg: #FFFFFF;
   --success: #047857;
   --warn: #B45309;
+  --danger: #B91C1C;
 }
 
 html,

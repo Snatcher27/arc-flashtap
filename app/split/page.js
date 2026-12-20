@@ -134,7 +134,7 @@ export default function SplitPage() {
                 <Button variant="secondary" aria-label="More people" disabled={people >= MAX} onClick={() => setPeople((n) => n + 1)}><Plus size={18} /></Button>
               </div>
               {parsed.ok && !tooSmall && <p className="mt-2 text-center text-sm text-muted">About ${formatUsdc(parsed.value / BigInt(people))} each</p>}
-              {tooSmall && <p className="mt-2 text-center text-sm text-red-400">Amount too small to split</p>}
+              {tooSmall && <p className="mt-2 text-center text-sm text-danger">Amount too small to split</p>}
             </div>
             <label className="mt-4 block">
               <span className="text-sm text-muted">Note (optional)</span>

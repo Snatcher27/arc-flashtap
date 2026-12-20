@@ -46,7 +46,7 @@ export default function BalanceCard() {
               <span className="tabular-nums">${formatUsdc(gateway.balances?.[s.key] ?? 0n)}</span>
             </li>
           ))}
-          {gateway.error && <li className="text-red-400">Gateway balance unavailable right now.</li>}
+          {gateway.error && <li className="text-danger">Gateway balance unavailable right now.</li>}
         </ul>
       )}
     </Card>

@@ -31,7 +31,7 @@ export default function InvoiceList({ me }) {
               <div className="shrink-0 text-right">
                 <p className="font-mono">${formatUsdc(x.request.amount)}</p>
                 {s ? (
-                  <a href={`${network.explorer}/tx/${s.txHash}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-green-400">
+                  <a href={`${network.explorer}/tx/${s.txHash}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-success">
                     {s.exact ? "Paid" : "Paid · matched by amount"} <ExternalLink size={12} />
                   </a>
                 ) : (

@@ -89,7 +89,7 @@ export default function DepositCard() {
       <p className="mt-3 text-sm text-subtle">Wallet on {source.name}: ${formatUsdc(available)}</p>
       <div className="mt-3">
         <AmountField value={amount} onChange={setAmount} />
-        {tooMuch && <p className="-mt-4 mb-2 text-sm text-red-400">More than your {source.name} balance.</p>}
+        {tooMuch && <p className="-mt-4 mb-2 text-sm text-danger">More than your {source.name} balance.</p>}
       </div>
       <Button className="w-full" onClick={deposit} disabled={!address || !parsed.ok || tooMuch} loading={busy}>
         {address ? `Deposit from ${source.name}` : "Connect wallet first"}

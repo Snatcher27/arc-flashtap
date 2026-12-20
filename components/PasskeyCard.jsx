@@ -77,7 +77,7 @@ export default function PasskeyCard() {
       ) : (
         <p className="mt-3 text-sm text-subtle">{available.reason}</p>
       )}
-      {error && <p className="mt-3 text-sm text-red-400" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
     </Card>
   );
 }
