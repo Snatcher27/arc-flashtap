@@ -8,6 +8,10 @@ Live app: https://arc-flashtap.vercel.app (Arc Testnet). Target length: 4 minute
 "Getting paid in stablecoins is still hard: the payer's USDC is on the wrong chain, they have no wallet, and you can't
 prove a payment arrived. FlashTap fixes that: get paid in USDC from anywhere — any chain, one tap or one sound."
 
+**Before you start (off stage).** On phone A, open the wallet menu (avatar, top right) → **Set profile** → add a photo
+and the name "Anuj Studio". Payers who open phone A's link or scan its QR then see that name (the sound chirp carries
+no name, to keep it short).
+
 **1. A judge creates a passkey wallet (45 s).**
 Hand phone C to a judge on Home. "New to crypto?" → type a name → **Create wallet with passkey** → fingerprint/face.
 Point out: no app, no seed phrase, Circle Modular Wallets, gas sponsored. Show the recovery note.
@@ -40,12 +44,14 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 - [ ] QR fallback ready (Show QR) if the room is noisy
 - [ ] Laptop wallet connected to Arc Testnet; invoice link tested once
 - [ ] Network toggle on **Testnet** on every device
+- [ ] Theme picked per device (dark reads best on a projector; light in a bright room)
+- [ ] Phone A profile set (photo + "Anuj Studio"); its QR shows the name on a test payer phone
 - [ ] Hotspot as backup internet
 - [ ] Production URL loads on all devices; hard-refresh after the last deploy
 
 ## Video shot list
 
-1. Title card: "Get paid in USDC from anywhere" (3 s).
+1. Title card: F-bolt logo, then "Hold out your phone. Get paid." (3 s).
 2. Close-up: fingerprint creates a wallet (8 s).
 3. Two phones side by side: merchant chirps, payer hears, confirm (15 s).
 4. Merchant screen turns green with "Settled on Arc in N s" (5 s).
@@ -54,4 +60,4 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 7. Receipt page "Verified on Arc", then explorer tab (8 s).
 8. Split bill: 3 chips turn green one by one (8 s).
 9. Today card + CSV opened in a spreadsheet (6 s).
-10. End card: Circle Gateway · Bridge Kit · Modular Wallets · Arc, and the live URL (4 s).
+10. End card: F-bolt logo, Circle Gateway · Bridge Kit · Modular Wallets · Arc, and the live URL (4 s).

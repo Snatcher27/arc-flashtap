@@ -2,7 +2,8 @@
 
 **Get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds.**
 
-Live: **https://arc-flashtap.vercel.app** · Demo guide: [/demo](https://arc-flashtap.vercel.app/demo)
+Live: **https://arc-flashtap.vercel.app** · Demo guide: [/demo](https://arc-flashtap.vercel.app/demo) ·
+Privacy: [/privacy](https://arc-flashtap.vercel.app/privacy)
 
 ## The problem
 
@@ -24,6 +25,7 @@ or the receiver has no way to prove a payment arrived.
 | Shops | **Merchant mode** with a live Paid screen, a **Today** summary and **CSV export**. |
 | Friends | **Split bill**: one request per person, shares turn green as each friend pays. |
 | Topping up | **Circle Bridge Kit**: move USDC from Ethereum to Arc in a couple of taps. |
+| Being recognised | **Profile**: set a photo and a name from the wallet menu. The name travels in your request links and QR codes (not in the sound chirp) so payers see who they pay; the photo stays on your phone. Without a profile, payers see a colour pattern made from your address. |
 
 Works on **Arc Testnet and Arc Mainnet** (passkey wallets are Testnet only for now).
 
@@ -60,6 +62,21 @@ Everything runs in the browser. A payment counts only when it is on Arc:
  watch Arc logs (Transfer, AttestationUsed) ──▶ assignPayments ──▶ Paid ──▶ verified receipt
 ```
 
+## Look and feel
+
+- **Dark and light themes** with a toggle in the header; the first visit follows the phone's setting.
+- Lime-on-black palette; every colour is a token in `lib/theme.js` and `app/globals.css`, and `lib/theme.test.js`
+  checks that text stays readable (WCAG contrast) in both themes.
+- Motion (screen entry, Paid burst, sound waves) is CSS only and switches off when the phone asks for reduced motion.
+- The F-bolt logo lives in `components/ui/Logo.jsx`. Favicon, app icons, and X profile and banner images are in
+  `public/brand/` and `app/`.
+
+## Privacy
+
+FlashTap has no server of its own: no accounts, no cookies, no analytics. Settings, requests, invoices and your
+profile are stored on your phone. Only the profile name leaves the phone, inside the links you share.
+The full page is at [/privacy](https://arc-flashtap.vercel.app/privacy).
+
 ## Run it locally
 
 ```bash
@@ -81,5 +98,7 @@ Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 - My invoices checks the last ~200k blocks; older invoices show Waiting.
 - Native-USDC sends from other wallets on Arc log from a system address and are not matched; ERC-20 USDC transfers are.
 - On Mainnet the activity feed reads recent RPC logs only ("Last few hours only").
+- The name in a request link is set by whoever made the link. The pay screen says so; the address is what counts.
+- Profile photo and name live in this browser only; a new phone or a cleared browser starts without them.
 
 Demo script for judges: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
