@@ -49,6 +49,8 @@ Everything runs in the browser. A payment counts only when it is on Arc:
   ("Paid · matched by amount"). See `lib/assign.js`.
 - **No double pay:** before showing Pay, the pay screen looks back ~200k blocks for a Gateway mint or tagged transfer
   of this exact request and shows "Already paid" with the receipt instead (`findPaid` in `lib/match.js`).
+  Arc's public RPC rejects bursts ("Request exceeds defined limit"), so the check runs two spans at a time and retries
+  a failed span; if it still can't check, the screen says so, offers **Check again**, and Pay becomes **Pay anyway**.
 - **Receipts** (`/receipt?net=…&tx=…`) are rebuilt from the transaction itself (`lib/receipt.js`); a link to anything
   that is not a USDC payment shows "Not a FlashTap payment". Invoice text in a link is labelled "not on-chain".
 

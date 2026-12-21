@@ -122,10 +122,16 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
               ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
               : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets."}
           </p>
-          {paid.status === "unknown" && <p className="mt-3 text-sm text-warn" role="alert">Couldn&apos;t check whether this was already paid. Ask the merchant before paying.</p>}
+          {paid.status === "unknown" && (
+            <div className="mt-4 rounded-2xl border border-line bg-field p-4" role="alert">
+              <p className="font-semibold text-warn">Couldn&apos;t check if this is already paid</p>
+              <p className="mt-1 text-sm text-muted">Arc didn&apos;t answer in time. Check again, or ask the merchant before paying.</p>
+              <Button variant="secondary" className="mt-3 w-full" onClick={paid.retry}>Check again</Button>
+            </div>
+          )}
           {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
           <Button className="mt-5 w-full" disabled={!selected || wrongNetwork || paid.status === "checking"} onClick={() => onPay(selected)}>
-            {paid.status === "checking" ? "Checking it isn't paid yet…" : `Pay $${formatUsdc(req.amount)}`}
+            {paid.status === "checking" ? "Checking it isn't paid yet…" : `${paid.status === "unknown" ? "Pay anyway" : "Pay"} $${formatUsdc(req.amount)}`}
           </Button>
           <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>Cancel</Button>
         </>

@@ -1,16 +1,18 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { usePublicClient } from "wagmi";
 import { findPaid } from "@/lib/match";
 import { useNetwork } from "@/lib/network";
 
 // Before paying a request, look on Arc for proof it was already paid (Gateway id or tagged transfer).
-// status: "checking" | "paid" | "clear" | "unknown" (RPC failed: paying stays allowed, with a warning)
+// status: "checking" | "paid" | "clear" | "unknown" (RPC failed: the screen warns and offers Check again)
 export function usePaidCheck(req) {
   const { network } = useNetwork();
   const client = usePublicClient({ chainId: network.arc.id });
-  const key = req && req.network === network.id ? `${network.id}:${req.id}:${req.to}:${req.amount}` : null;
+  const [attempt, setAttempt] = useState(0);
+  const key = req && req.network === network.id ? `${network.id}:${req.id}:${req.to}:${req.amount}:${attempt}` : null;
   const [result, setResult] = useState({ key: null, status: "checking", payment: null });
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
     if (!key || !client) return;
@@ -31,6 +33,6 @@ export function usePaidCheck(req) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, client, network]);
 
-  if (!key) return { status: "clear", payment: null };
-  return result.key === key ? result : { status: "checking", payment: null };
+  if (!key) return { status: "clear", payment: null, retry };
+  return result.key === key ? { ...result, retry } : { status: "checking", payment: null, retry };
 }
