@@ -9,11 +9,11 @@ import Button from "./ui/Button";
 
 // Every way to hand a request to a payer: chirp (loop from useChirpLoop), QR, copy/share link.
 // Invoices are long-distance: no chirp, and the link carries the invoice details (i=).
-export default function RequestCard({ request, loop, qrFirst = false, invoice = null }) {
+export default function RequestCard({ request, loop, qrFirst = false, invoice = null, block = null }) {
   const [showQr, setShowQr] = useState(qrFirst);
   const [copied, setCopied] = useState(false);
   const { name } = useProfile();
-  const url = invoice ? invoiceToUrl(request, invoice, window.location.origin) : requestToUrl(request, window.location.origin, name);
+  const url = invoice ? invoiceToUrl(request, invoice, window.location.origin, block) : requestToUrl(request, window.location.origin, name, block);
   const canShare = typeof navigator.share === "function";
 
   async function share() {

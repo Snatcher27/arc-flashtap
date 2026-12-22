@@ -83,7 +83,7 @@ export default function MerchantPage() {
           </span>
           Waiting for payment…
         </div>
-        <RequestCard request={request} loop={loop} />
+        <RequestCard request={request} loop={loop} block={active?.fromBlock} />
         <p className="mt-4 text-left text-xs text-subtle">Paying to</p>
         <AddressView address={request.to} />
         <Button variant="ghost" className="mt-3 w-full" onClick={reset}>Cancel request</Button>

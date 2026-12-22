@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Ear, QrCode } from "lucide-react";
 import { usePay } from "@/hooks/usePay";
-import { payeeName, requestFromUrl } from "@/lib/payload";
+import { blockFor, payeeName, requestFromUrl } from "@/lib/payload";
 import { invoiceFor } from "@/lib/invoice";
 import { useNetwork } from "@/lib/network";
 import HeardList from "@/components/HeardList";
@@ -50,7 +50,7 @@ function PayScreen() {
     return <Receipt req={state.req} txHash={state.txHash} settledMs={state.settledMs} explorer={network.explorer} path={state.path} netId={network.id} invoiceParam={invoiceFor(params, state.req) ? params.get("i") : null} onDone={done} />;
 
   if (onConfirm)
-    return <PayConfirm state={state} invoice={invoiceFor(params, state.req)} name={payeeName(params, state.req)} onPay={(o) => pay({ path: o.path, sourceKey: o.sourceKey })} onBack={() => dispatch({ type: "BACK" })} />;
+    return <PayConfirm state={state} invoice={invoiceFor(params, state.req)} name={payeeName(params, state.req)} fromBlock={blockFor(params, state.req)} onPay={(o) => pay({ path: o.path, sourceKey: o.sourceKey })} onBack={() => dispatch({ type: "BACK" })} />;
 
   return (
     <div>

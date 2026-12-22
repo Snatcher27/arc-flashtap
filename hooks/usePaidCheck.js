@@ -6,11 +6,11 @@ import { useNetwork } from "@/lib/network";
 
 // Before paying a request, look on Arc for proof it was already paid (Gateway id or tagged transfer).
 // status: "checking" | "paid" | "clear" | "unknown" (RPC failed: the screen warns and offers Check again)
-export function usePaidCheck(req) {
+export function usePaidCheck(req, from = null) {
   const { network } = useNetwork();
   const client = usePublicClient({ chainId: network.arc.id });
   const [attempt, setAttempt] = useState(0);
-  const key = req && req.network === network.id ? `${network.id}:${req.id}:${req.to}:${req.amount}:${attempt}` : null;
+  const key = req && req.network === network.id ? `${network.id}:${req.id}:${req.to}:${req.amount}:${from ?? ""}:${attempt}` : null;
   const [result, setResult] = useState({ key: null, status: "checking", payment: null });
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
@@ -20,7 +20,7 @@ export function usePaidCheck(req) {
     (async () => {
       try {
         const latest = await client.getBlockNumber();
-        const payment = await findPaid(client, network, req, latest);
+        const payment = await findPaid(client, network, req, latest, { from });
         if (!stopped) setResult({ key, status: payment ? "paid" : "clear", payment });
       } catch {
         if (!stopped) setResult({ key, status: "unknown", payment: null });

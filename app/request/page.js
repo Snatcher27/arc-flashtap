@@ -87,7 +87,7 @@ export default function RequestPage() {
             ? "Send the link to your client. They can pay from any chain via Circle Gateway. This screen turns green when it's paid."
             : "Scan, tap the link, or hear the chirp. This screen turns green when it's paid."}
         </p>
-        <RequestCard request={live.request} loop={loop} qrFirst invoice={live.invoice} />
+        <RequestCard request={live.request} loop={loop} qrFirst invoice={live.invoice} block={live.fromBlock} />
         <Button variant="ghost" className="mt-3 w-full" onClick={reset}>New request</Button>
       </Card>
     );

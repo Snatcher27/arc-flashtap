@@ -34,7 +34,7 @@ function stepsFor(path, step) {
   });
 }
 
-export default function PayConfirm({ state, onPay, onBack, invoice = null, name = "" }) {
+export default function PayConfirm({ state, onPay, onBack, invoice = null, name = "", fromBlock = null }) {
   const { req, step, error } = state;
   const { address, connector } = useAccount();
   const caps = passkeyCapabilities(connector?.id === "circlePasskey");
@@ -44,7 +44,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
   const wallet = useUsdcBalances(address);
   const [picked, setPicked] = useState(null);
   // A shared link can be opened again after it was paid; a chirp or QR comes from the merchant's live screen.
-  const paid = usePaidCheck(state.source === "link" ? req : null);
+  const paid = usePaidCheck(state.source === "link" ? req : null, fromBlock);
 
   const busy = step !== "confirm";
   const fee = maxFeeFor(req.amount);

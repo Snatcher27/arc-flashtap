@@ -109,7 +109,7 @@ export default function SplitPage() {
           ) : (
             <p className="my-4 text-sm text-subtle">Waiting for person {selected + 1}…</p>
           )}
-          {!status && <RequestCard key={share.id} request={share} loop={loop} qrFirst />}
+          {!status && <RequestCard key={share.id} request={share} loop={loop} qrFirst block={live.fromBlock} />}
         </Card>
         <Button variant="ghost" className="w-full" onClick={reset}>New split</Button>
       </div>
