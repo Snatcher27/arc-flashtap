@@ -47,8 +47,10 @@ Everything runs in the browser. A payment counts only when it is on Arc:
   (`lib/tag.js`), so they match their request exactly too. Untagged transfers (other wallets, older payments) match by
   recipient and exact amount; one settles **at most one** open request, the oldest created before it
   ("Paid · matched by amount"). See `lib/assign.js`.
-- **No double pay:** before showing Pay, the pay screen looks back ~200k blocks for a Gateway mint or tagged transfer
-  of this exact request and shows "Already paid" with the receipt instead (`findPaid` in `lib/match.js`).
+- **No double pay:** when a request is opened from a shared link, the pay screen first looks back ~200k blocks
+  (about a day on Arc Testnet) for a Gateway mint or tagged transfer of this exact request and shows "Already paid"
+  with the receipt instead (`findPaid` in `lib/match.js`). Requests heard by chirp or scanned in the app come from the
+  merchant's live screen, so they skip the check and show Pay at once.
   Arc's public RPC rejects bursts ("Request exceeds defined limit"), so the check runs two spans at a time and retries
   a failed span; if it still can't check, the screen says so, offers **Check again**, and Pay becomes **Pay anyway**.
 - **Receipts** (`/receipt?net=…&tx=…`) are rebuilt from the transaction itself (`lib/receipt.js`); a link to anything
@@ -103,7 +105,7 @@ Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 - Lose the passkey, lose the wallet. Keep small amounts.
 - My invoices checks the last ~200k blocks; older invoices show Waiting.
 - A paid link can't be switched off on-chain: anyone can still send USDC to the address from another wallet.
-  FlashTap's own pay screen refuses it ("Already paid"), but only for Gateway or tagged payments in the last ~200k blocks.
+  FlashTap's own pay screen refuses it ("Already paid"), but only for links, and only for Gateway or tagged payments in the last ~200k blocks (about a day).
 - Native-USDC sends from other wallets on Arc log from a system address and are not matched; ERC-20 USDC transfers are.
 - On Mainnet the activity feed reads recent RPC logs only ("Last few hours only").
 - The name in a request link is set by whoever made the link. The pay screen says so; the address is what counts.

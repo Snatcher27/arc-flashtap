@@ -23,7 +23,7 @@ function PayScreen() {
 
   useEffect(() => {
     const req = requestFromUrl(params);
-    if (req) dispatch({ type: "OPEN", req });
+    if (req) dispatch({ type: "OPEN", req, source: "link" });
   }, [params, dispatch]);
 
   const onConfirm = state.req && state.step !== "idle" && state.step !== "listening" && state.step !== "choosing";
@@ -70,7 +70,7 @@ function PayScreen() {
       <div className="mt-6">
         {scanning ? (
           <>
-            <QrScan onRequest={(req) => { setScanning(false); dispatch({ type: "OPEN", req }); }} />
+            <QrScan onRequest={(req) => { setScanning(false); dispatch({ type: "OPEN", req, source: "qr" }); }} />
             <Button variant="ghost" className="mt-2 w-full" onClick={() => setScanning(false)}>Close camera</Button>
           </>
         ) : (

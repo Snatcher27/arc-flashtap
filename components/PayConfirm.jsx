@@ -43,7 +43,8 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
   const gw = useGatewayBalances(address);
   const wallet = useUsdcBalances(address);
   const [picked, setPicked] = useState(null);
-  const paid = usePaidCheck(req);
+  // A shared link can be opened again after it was paid; a chirp or QR comes from the merchant's live screen.
+  const paid = usePaidCheck(state.source === "link" ? req : null);
 
   const busy = step !== "confirm";
   const fee = maxFeeFor(req.amount);
