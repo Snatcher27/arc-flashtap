@@ -2,7 +2,7 @@
 
 **Get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds.**
 
-Live: **https://arc-flashtap.vercel.app** · Try it with no wallet: [/try](https://arc-flashtap.vercel.app/try) · Demo guide: [/demo](https://arc-flashtap.vercel.app/demo) ·
+Live: **https://arc-flashtap.vercel.app** · Try it with no wallet: [/try](https://arc-flashtap.vercel.app/try) · Usage: [/stats](https://arc-flashtap.vercel.app/stats) · Demo guide: [/demo](https://arc-flashtap.vercel.app/demo) ·
 Privacy: [/privacy](https://arc-flashtap.vercel.app/privacy)
 
 ## The problem
@@ -82,8 +82,12 @@ Everything runs in the browser. A payment counts only when it is on Arc:
 
 ## Privacy
 
-FlashTap has no server of its own: no accounts, no cookies, no analytics. Settings, requests, invoices and your
-profile are stored on your phone. Only the profile name leaves the phone, inside the links you share.
+FlashTap has no accounts, no cookies and no analytics. Settings, requests, invoices and your profile are stored on
+your phone. Only the profile name leaves the phone, inside the links you share. The one server piece is a public
+payment counter: after a payment, the app sends its transaction hash and whether it started from a sound, QR code or
+link; the server reads that transaction on Arc and counts it on [/stats](https://arc-flashtap.vercel.app/stats) only if
+it is a FlashTap-tagged USDC transfer or a Circle Gateway mint. It is stored in Upstash Redis (`KV_REST_API_URL`,
+`KV_REST_API_TOKEN`, set by Vercel's Upstash integration); without them the page says so and payments still work.
 The full page is at [/privacy](https://arc-flashtap.vercel.app/privacy).
 
 ## Run it locally

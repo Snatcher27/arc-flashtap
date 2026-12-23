@@ -232,6 +232,7 @@ export default function Landing() {
         FlashTap · Get paid in USDC on Arc with Circle Gateway, Bridge Kit and Modular Wallets
         <nav className="mt-2 flex justify-center gap-4">
           <Link href="/try" className="underline-offset-4 hover:underline">Try it</Link>
+          <Link href="/stats" className="underline-offset-4 hover:underline">Usage</Link>
           <Link href="/demo" className="underline-offset-4 hover:underline">Demo guide</Link>
           <Link href="/privacy" className="underline-offset-4 hover:underline">Privacy</Link>
           <a href={GITHUB} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">GitHub</a>

@@ -11,6 +11,7 @@ import { decodeRequest } from "@/lib/payload";
 import { tagSuffix } from "@/lib/tag";
 import { errorReason } from "@/lib/errorReason";
 import { ensureChain } from "@/lib/ensureChain";
+import { reportPayment } from "@/lib/reportPayment";
 import { useNetwork } from "@/lib/network";
 import { startListening } from "@/lib/sound";
 
@@ -80,12 +81,13 @@ export function usePay() {
         if (receipt.status !== "success") throw new Error("Transaction reverted");
         saveLabel(address, hash, path === "gateway" ? "Sound Pay · Gateway" : "Sound Pay");
         dispatch({ type: "MINTED", txHash: hash, settledMs: Math.round(performance.now() - t0) });
+        reportPayment({ net: network.id, tx: hash, source: state.source });
       } catch (e) {
         if (isUserRejection(e)) dispatch({ type: "REJECTED", passkey: connector?.id === "circlePasskey" });
         else dispatch({ type: "FAILED", message: errorReason(e) });
       }
     },
-    [state.req, network, chainId, address, connector, config, switchChainAsync, signTypedDataAsync, writeContractAsync, stopListening],
+    [state.req, state.source, network, chainId, address, connector, config, switchChainAsync, signTypedDataAsync, writeContractAsync, stopListening],
   );
 
   return { state, dispatch, listen, stopListening, micOn, pay };
