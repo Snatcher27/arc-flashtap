@@ -104,6 +104,8 @@ Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 
 - Passkey wallets: Arc Testnet only; they pay directly on Arc (no Gateway pay or Bridge yet).
 - Lose the passkey, lose the wallet. Keep small amounts.
+- Passkey gas is sponsored by Circle's paymaster. If Circle refuses ("sponsorship is not enabled", seen on Arc Testnet
+  with the default policy active), the payment is retried once unsponsored and the wallet pays about $0.01 in USDC.
 - My invoices checks the last ~200k blocks; older invoices show Waiting.
 - A paid link can't be switched off on-chain: anyone can still send USDC to the address from another wallet.
   FlashTap's own pay screen refuses it ("Already paid"), but only for links, only for Gateway or tagged payments, and only within about a week of the link being made
