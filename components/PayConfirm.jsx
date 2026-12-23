@@ -132,7 +132,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
           )}
           {error && <p className="mt-3 text-sm text-danger" role="alert">{error}</p>}
           <Button className="mt-5 w-full" disabled={!selected || wrongNetwork || paid.status === "checking"} onClick={() => onPay(selected)}>
-            {paid.status === "checking" ? "Checking it isn't paid yet…" : `${paid.status === "unknown" ? "Pay anyway" : "Pay"} $${formatUsdc(req.amount)}`}
+            {paid.status === "checking" ? `Checking it isn't paid yet…${paid.progress > 0 && paid.progress < 1 ? ` ${Math.round(paid.progress * 100)}%` : ""}` : `${paid.status === "unknown" ? "Pay anyway" : "Pay"} $${formatUsdc(req.amount)}`}
           </Button>
           <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>Cancel</Button>
         </>

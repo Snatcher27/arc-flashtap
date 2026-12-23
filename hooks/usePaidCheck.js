@@ -12,6 +12,7 @@ export function usePaidCheck(req, from = null) {
   const [attempt, setAttempt] = useState(0);
   const key = req && req.network === network.id ? `${network.id}:${req.id}:${req.to}:${req.amount}:${from ?? ""}:${attempt}` : null;
   const [result, setResult] = useState({ key: null, status: "checking", payment: null });
+  const [progress, setProgress] = useState({ key: null, value: 0 });
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
@@ -20,7 +21,7 @@ export function usePaidCheck(req, from = null) {
     (async () => {
       try {
         const latest = await client.getBlockNumber();
-        const payment = await findPaid(client, network, req, latest, { from });
+        const payment = await findPaid(client, network, req, latest, { from, onProgress: (value) => !stopped && setProgress({ key, value }) });
         if (!stopped) setResult({ key, status: payment ? "paid" : "clear", payment });
       } catch {
         if (!stopped) setResult({ key, status: "unknown", payment: null });
@@ -34,5 +35,6 @@ export function usePaidCheck(req, from = null) {
   }, [key, client, network]);
 
   if (!key) return { status: "clear", payment: null, retry };
-  return result.key === key ? { ...result, retry } : { status: "checking", payment: null, retry };
+  // progress: 0..1 of the blocks searched so far, for long checks (old links)
+  return result.key === key ? { ...result, retry } : { status: "checking", payment: null, retry, progress: progress.key === key ? progress.value : 0 };
 }
