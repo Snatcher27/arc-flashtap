@@ -121,7 +121,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
           <p className="mt-3 text-xs text-subtle">
             {selected?.path === "gateway"
               ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
-              : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets."}
+              : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets. If Circle can't, your wallet pays about $0.01."}
           </p>
           {paid.status === "unknown" && (
             <div className="mt-4 rounded-2xl border border-line bg-field p-4" role="alert">
