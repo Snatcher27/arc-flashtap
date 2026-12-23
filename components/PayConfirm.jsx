@@ -127,6 +127,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
             <div className="mt-4 rounded-2xl border border-line bg-field p-4" role="alert">
               <p className="font-semibold text-warn">Couldn&apos;t check if this is already paid</p>
               <p className="mt-1 text-sm text-muted">Arc didn&apos;t answer in time. Check again, or ask the merchant before paying.</p>
+              {paid.reason && <p className="mt-2 break-words font-mono text-xs text-subtle">Reason: {paid.reason}</p>}
               <Button variant="secondary" className="mt-3 w-full" onClick={paid.retry}>Check again</Button>
             </div>
           )}

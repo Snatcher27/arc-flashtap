@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePublicClient } from "wagmi";
 import { findPaid } from "@/lib/match";
+import { errorReason } from "@/lib/errorReason";
 import { useNetwork } from "@/lib/network";
 
 // Before paying a request, look on Arc for proof it was already paid (Gateway id or tagged transfer).
@@ -23,8 +24,9 @@ export function usePaidCheck(req, from = null) {
         const latest = await client.getBlockNumber();
         const payment = await findPaid(client, network, req, latest, { from, onProgress: (value) => !stopped && setProgress({ key, value }) });
         if (!stopped) setResult({ key, status: payment ? "paid" : "clear", payment });
-      } catch {
-        if (!stopped) setResult({ key, status: "unknown", payment: null });
+      } catch (e) {
+        console.error("already-paid check failed", e);
+        if (!stopped) setResult({ key, status: "unknown", payment: null, reason: errorReason(e) });
       }
     })();
     return () => {

@@ -9,6 +9,7 @@ import { initialPay, isUserRejection, payReducer } from "@/lib/payFlow";
 import { saveLabel } from "@/lib/activity";
 import { decodeRequest } from "@/lib/payload";
 import { tagSuffix } from "@/lib/tag";
+import { errorReason } from "@/lib/errorReason";
 import { useNetwork } from "@/lib/network";
 import { startListening } from "@/lib/sound";
 
@@ -78,7 +79,7 @@ export function usePay() {
         dispatch({ type: "MINTED", txHash: hash, settledMs: Math.round(performance.now() - t0) });
       } catch (e) {
         if (isUserRejection(e)) dispatch({ type: "REJECTED", passkey: connector?.id === "circlePasskey" });
-        else dispatch({ type: "FAILED", message: e.shortMessage || e.message });
+        else dispatch({ type: "FAILED", message: errorReason(e) });
       }
     },
     [state.req, network, chainId, address, connector, config, switchChainAsync, signTypedDataAsync, writeContractAsync, stopListening],
