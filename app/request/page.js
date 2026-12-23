@@ -12,7 +12,7 @@ import { useMerchantWatch } from "@/hooks/useMerchantWatch";
 import PaidOverlay from "@/components/PaidOverlay";
 import RequestCard from "@/components/RequestCard";
 import InvoiceView from "@/components/InvoiceView";
-import { decodeInvoice, encodeInvoice } from "@/lib/invoice";
+import { decodeInvoice, dueInPast, encodeInvoice, localDay } from "@/lib/invoice";
 import { saveInvoice } from "@/lib/invoices";
 import InvoiceList from "@/components/InvoiceList";
 import AmountField from "@/components/ui/AmountField";
@@ -49,6 +49,8 @@ export default function RequestPage() {
   }, [status, halt, address, payment, live?.invoice]);
 
   const parsed = parseUsdc(amount);
+  const today = localDay();
+  const pastDue = mode === "invoice" && dueInPast(inv.due, today);
 
   async function create() {
     setCreating(true);
@@ -128,12 +130,13 @@ export default function RequestPage() {
                 </label>
                 <label className="mt-4 block">
                   <span className="text-sm text-muted">Due date (optional)</span>
-                  <input type="date" value={inv.due} onChange={(e) => setInv({ ...inv, due: e.target.value })}
+                  <input type="date" min={today} value={inv.due} aria-invalid={pastDue} onChange={(e) => setInv({ ...inv, due: e.target.value })}
                     className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
+                  {pastDue && <span className="mt-2 block text-sm text-danger">Due date can&apos;t be in the past. Pick today or later.</span>}
                 </label>
               </>
             )}
-            <Button className="mt-5 w-full" disabled={!parsed.ok || (mode === "invoice" && !invName.trim())} loading={creating} onClick={create}>
+            <Button className="mt-5 w-full" disabled={!parsed.ok || (mode === "invoice" && !invName.trim()) || pastDue} loading={creating} onClick={create}>
               {mode === "invoice" ? <><FileText size={18} /> Create invoice</> : <><QrCode size={18} /> Create request</>}
             </Button>
           </>
