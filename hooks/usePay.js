@@ -10,6 +10,7 @@ import { saveLabel } from "@/lib/activity";
 import { decodeRequest } from "@/lib/payload";
 import { tagSuffix } from "@/lib/tag";
 import { errorReason } from "@/lib/errorReason";
+import { ensureChain } from "@/lib/ensureChain";
 import { useNetwork } from "@/lib/network";
 import { startListening } from "@/lib/sound";
 
@@ -51,7 +52,7 @@ export function usePay() {
       stopListening();
       const arc = network.arc;
       try {
-        if (chainId !== arc.id) await switchChainAsync({ chainId: arc.id });
+        await ensureChain(connector, arc.id, chainId, switchChainAsync);
         // Passkey wallets send sponsored user operations, so they need no USDC kept back for gas.
         const reserve = connector?.id === "circlePasskey" ? 0n : GAS_RESERVE;
         const arcBalance = await readContract(config, { chainId: arc.id, address: ARC_USDC, abi: erc20Abi, functionName: "balanceOf", args: [address] });
@@ -68,6 +69,8 @@ export function usePay() {
           const sent = await submitTransfer(network, intent, sig);
           const att = sent.attestation && sent.signature ? sent : await waitForAttestation(network, sent.transferId);
           dispatch({ type: "ATTESTED" });
+          // Some wallets hop chains while signing; make sure it is back on Arc for the mint.
+          await ensureChain(connector, arc.id, arc.id, switchChainAsync);
           hash = await writeContractAsync({ chainId: arc.id, address: network.gatewayMinter, abi: gatewayMinterAbi, functionName: "gatewayMint", args: [att.attestation, att.signature] });
         } else {
           hash = await writeContractAsync({ chainId: arc.id, address: ARC_USDC, abi: erc20Abi, functionName: "transfer", args: [req.to, req.amount], dataSuffix: tagSuffix(req.id) });
