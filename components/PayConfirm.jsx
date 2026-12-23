@@ -53,10 +53,10 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
   const choice = gw.balances ? chooseSource(gw.balances, req.amount) : null;
   const options = [
     ...Object.values(caps.gatewayPay ? network.sources : {}).map((s) => ({
-      id: `gw:${s.key}`, path: "gateway", sourceKey: s.key, label: `Gateway · ${s.name}${invoice ? " · Exact match" : ""}`, balance: gw.balances?.[s.key] ?? 0n,
+      id: `gw:${s.key}`, path: "gateway", sourceKey: s.key, label: `Gateway · ${s.name}`, hint: s.key === "arc" ? "Your Circle Gateway balance on Arc" : `USDC on ${s.name}, sent to Arc by Circle Gateway`, balance: gw.balances?.[s.key] ?? 0n,
       ok: (gw.balances?.[s.key] ?? 0n) >= need,
     })),
-    { id: "direct", path: "direct", label: "Arc wallet", balance: wallet.balances.arc ?? 0n, ok: (wallet.balances.arc ?? 0n) >= req.amount + (caps.gatewayPay ? GAS_RESERVE : 0n) },
+    { id: "direct", path: "direct", label: "Arc wallet", hint: "USDC already in your wallet on Arc", balance: wallet.balances.arc ?? 0n, ok: (wallet.balances.arc ?? 0n) >= req.amount + (caps.gatewayPay ? GAS_RESERVE : 0n) },
   ];
   const fallback = caps.gatewayPay && choice?.ok ? `gw:${choice.sourceKey}` : options.find((o) => o.id === "direct" && o.ok)?.id ?? null;
   const selected = options.find((o) => o.id === (picked ?? fallback) && o.ok) ?? null;
@@ -105,23 +105,26 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
             {options.map((o) => (
               <button key={o.id} role="radio" aria-checked={selected?.id === o.id} disabled={!o.ok} onClick={() => setPicked(o.id)}
                 className={`flex min-h-12 w-full items-center justify-between rounded-2xl border px-4 text-left text-sm disabled:opacity-40 ${selected?.id === o.id ? "border-accent text-fg" : "border-line text-muted"}`}>
-                <span>{o.label}</span>
+                <span className="py-2">
+                  <span className="block">{o.label}</span>
+                  <span className="block text-xs text-subtle">{o.hint}</span>
+                </span>
                 <span className="font-mono">${formatUsdc(o.balance)}</span>
               </button>
             ))}
           </div>
-          {!caps.gatewayPay && <p className="mt-3 text-sm text-muted">Gateway pay needs a browser wallet for now. Your passkey wallet pays directly on Arc, gas free.</p>}
+          {!caps.gatewayPay && <p className="mt-3 text-sm text-muted">Paying with USDC from other chains needs a browser wallet for now. Your passkey wallet pays from Arc, with no gas fee.</p>}
           {caps.gatewayPay && choice && !choice.ok && (
             <p className="mt-3 text-sm text-warn">
               {choice.reason === "split"
-                ? "Your Gateway total covers this, but no single chain holds enough. Deposit more on one chain, or pay from your Arc wallet."
-                : "Not enough in your Gateway balance. Add funds, or pay from your Arc wallet."}
+                ? "Your USDC across chains adds up to enough, but no single chain holds it all. Add more on one chain, or pay from your Arc wallet."
+                : "Not enough USDC on your other chains. Add funds, or pay from your Arc wallet."}
             </p>
           )}
           <p className="mt-3 text-xs text-subtle">
             {selected?.path === "gateway"
-              ? `Gateway fee up to $${formatUsdc(fee)}, paid by you. They receive exactly $${formatUsdc(req.amount)}.`
-              : caps.gatewayPay ? "Network fee about $0.01, paid in USDC on Arc." : "No network fee: Circle sponsors gas for passkey wallets. If Circle can't, your wallet pays about $0.01."}
+              ? `Circle Gateway fee up to $${formatUsdc(fee)}, added on top. ${name || invoice?.name || "They"} ${name || invoice?.name ? "gets" : "get"} exactly $${formatUsdc(req.amount)}.`
+              : caps.gatewayPay ? "Network fee about $0.01, paid in USDC." : "No network fee: Circle sponsors gas for passkey wallets. If Circle can't, your wallet pays about $0.01."}
           </p>
           {paid.status === "unknown" && (
             <div className="mt-4 rounded-2xl border border-line bg-field p-4" role="alert">

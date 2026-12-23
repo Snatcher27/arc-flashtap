@@ -105,9 +105,9 @@ export default function Landing() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <OpenApp />
-              <a href="#how" className="inline-flex min-h-12 items-center rounded-2xl border border-line px-6 font-semibold hover:border-subtle">
-                How it works ↓
-              </a>
+              <Link href="/try" className="inline-flex min-h-12 items-center gap-2 rounded-2xl border border-line px-6 font-semibold hover:border-subtle">
+                <Volume2 size={18} /> Hear a payment
+              </Link>
             </div>
             <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
               {PROOF.map(({ value, label }) => (
@@ -222,12 +222,16 @@ export default function Landing() {
           <h2 className="text-4xl font-bold tracking-tight">Try it with two phones.</h2>
           <p className="mx-auto mt-3 max-w-md text-muted">Open FlashTap on both: one in Merchant mode, one on Pay. Then just listen.</p>
           <OpenApp className="mt-8" />
+          <p className="mt-4 text-sm text-muted">
+            Only one phone? <Link href="/try" className="font-semibold text-accent underline-offset-4 hover:underline">Hear a payment request</Link>
+          </p>
         </section>
       </main>
 
       <footer className="border-t border-line py-8 text-center text-sm text-subtle">
         FlashTap · Get paid in USDC on Arc with Circle Gateway, Bridge Kit and Modular Wallets
         <nav className="mt-2 flex justify-center gap-4">
+          <Link href="/try" className="underline-offset-4 hover:underline">Try it</Link>
           <Link href="/demo" className="underline-offset-4 hover:underline">Demo guide</Link>
           <Link href="/privacy" className="underline-offset-4 hover:underline">Privacy</Link>
           <a href={GITHUB} target="_blank" rel="noreferrer" className="underline-offset-4 hover:underline">GitHub</a>

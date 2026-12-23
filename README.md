@@ -2,7 +2,7 @@
 
 **Get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds.**
 
-Live: **https://arc-flashtap.vercel.app** · Demo guide: [/demo](https://arc-flashtap.vercel.app/demo) ·
+Live: **https://arc-flashtap.vercel.app** · Try it with no wallet: [/try](https://arc-flashtap.vercel.app/try) · Demo guide: [/demo](https://arc-flashtap.vercel.app/demo) ·
 Privacy: [/privacy](https://arc-flashtap.vercel.app/privacy)
 
 ## The problem
