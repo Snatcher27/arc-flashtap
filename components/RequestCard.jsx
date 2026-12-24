@@ -9,18 +9,24 @@ import Button from "./ui/Button";
 
 // Every way to hand a request to a payer: chirp (loop from useChirpLoop), QR, copy/share link.
 // Invoices are long-distance: no chirp, and the link carries the invoice details (i=).
-// `link` replaces the request link (an escrow invoice has its own page).
-export default function RequestCard({ request, loop, qrFirst = false, invoice = null, block = null, link = null }) {
+// `link` replaces the request link (an escrow deal or hire link has its own page); a bare link has no chirp and is
+// shared as `title`/`text`.
+export default function RequestCard({ request, loop, qrFirst = false, invoice = null, block = null, link = null, title = null, text = null }) {
   const [showQr, setShowQr] = useState(qrFirst);
   const [copied, setCopied] = useState(false);
   const { name } = useProfile();
   const url = link ?? (invoice ? invoiceToUrl(request, invoice, window.location.origin, block) : requestToUrl(request, window.location.origin, name, block));
   const canShare = typeof navigator.share === "function";
+  const longDistance = invoice || link;
 
   async function share() {
     if (canShare) {
       try {
-        await navigator.share({ title: invoice ? (invoice.name ? `Invoice from ${invoice.name}` : "Invoice") : "FlashTap payment request", text: invoice?.forText || request.note || "Pay me with FlashTap", url });
+        await navigator.share({
+          title: title ?? (invoice ? (invoice.name ? `Invoice from ${invoice.name}` : "Invoice") : "FlashTap payment request"),
+          text: text ?? (invoice?.forText || request?.note || "Pay me with FlashTap"),
+          url,
+        });
         return;
       } catch (e) {
         if (e?.name === "AbortError") return;
@@ -38,8 +44,8 @@ export default function RequestCard({ request, loop, qrFirst = false, invoice = 
           <QRCode value={url} size={220} />
         </div>
       )}
-      <div className={`grid gap-3 ${invoice ? "grid-cols-1" : "grid-cols-2"}`}>
-        {!invoice && (
+      <div className={`grid gap-3 ${longDistance ? "grid-cols-1" : "grid-cols-2"}`}>
+        {!longDistance && (
           <Button onClick={() => loop.toggle(request)} variant={loop.chirping ? "secondary" : "primary"}>
             {loop.chirping ? <><VolumeX size={18} /> Stop</> : <><Volume2 size={18} /> Chirp</>}
           </Button>

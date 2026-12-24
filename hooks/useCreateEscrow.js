@@ -1,12 +1,16 @@
 "use client";
 import { useAccount, usePublicClient, useSendTransaction, useSwitchChain } from "wagmi";
-import { encodeFunctionData, parseEventLogs } from "viem";
+import { encodeFunctionData, erc20Abi } from "viem";
+import { ARC_USDC } from "@/lib/chains";
 import { ensureChain } from "@/lib/ensureChain";
 import { escrowAbi } from "@/lib/escrowAbi";
+import { dealIdFromLogs, nextFundStep } from "@/lib/escrow";
 import { useNetwork } from "@/lib/network";
 import { sendCalls } from "@/lib/sendCalls";
 
-// Writes an escrow invoice on-chain from the freelancer's wallet. Resolves to the new deal id.
+// The client creates an escrow deal and locks the USDC in it: approve first if the allowance is short, then
+// createDeal. A passkey wallet sends both as one batch; a browser wallet asks twice, reported through
+// `onProgress({ step, total })`. Resolves to the new deal id.
 export function useCreateEscrow() {
   const { address, connector, chainId } = useAccount();
   const { network } = useNetwork();
@@ -14,36 +18,55 @@ export function useCreateEscrow() {
   const { sendTransactionAsync } = useSendTransaction();
   const client = usePublicClient({ chainId: network.arc.id });
 
-  return async function createEscrow({ amount, dueDate, terms }) {
+  return async function createEscrow({ freelancer, amount, dueDate, terms, onProgress = () => {} }) {
     const { escrow, arc } = network;
     await ensureChain(connector, arc.id, chainId, switchChainAsync);
-    const data = encodeFunctionData({ abi: escrowAbi, functionName: "createInvoice", args: [amount, dueDate, terms] });
-    let sent = false;
+    const create = { to: escrow, data: encodeFunctionData({ abi: escrowAbi, functionName: "createDeal", args: [freelancer, amount, dueDate, terms] }) };
+    const allowance = await client.readContract({ address: ARC_USDC, abi: erc20Abi, functionName: "allowance", args: [address, escrow] });
+    const calls =
+      nextFundStep(allowance, amount) === "approve"
+        ? [{ to: ARC_USDC, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [escrow, amount] }) }, create]
+        : [create];
+    // A dry run first, so a refusal (e.g. the due date just passed) comes back with the contract's reason.
+    const check = (call) => client.call({ account: address, to: call.to, data: call.data });
+    const passkey = connector.id === "circlePasskey";
+
+    let sent = false; // the create itself has gone out: from here the deal may exist
     let receipt;
-    const wait = async (hash) => {
-      sent = true;
+    let step = 0;
+    const wait = async (hash, isCreate) => {
+      if (isCreate) sent = true;
       return (receipt = await client.waitForTransactionReceipt({ hash }));
     };
+    if (passkey) {
+      onProgress({ step: 0, total: 1 });
+      if (calls.length === 1) await check(create);
+    }
     try {
       const hash = await sendCalls({
         connector,
-        calls: [{ to: escrow, data }],
-        writeOne: (call) => sendTransactionAsync({ ...call, chainId: arc.id }),
-        waitOne: wait,
+        calls,
+        writeOne: async (call) => {
+          onProgress({ step: step++, total: calls.length });
+          await check(call);
+          return sendTransactionAsync({ ...call, chainId: arc.id });
+        },
+        waitOne: (hash) => wait(hash, step === calls.length),
       });
-      // A passkey wallet sends without waiting here.
-      if (!receipt) await wait(hash);
+      // A passkey wallet sends the batch without waiting here.
+      if (passkey) await wait(hash, true);
       if (receipt.status !== "success") throw new Error("Transaction reverted");
     } catch (e) {
-      // Once sent, the invoice may exist: say so, so the user doesn't create it twice.
-      if (!sent || e.message === "Transaction reverted") throw e;
+      // A browser wallet's create that never went out locked nothing, even if the approve went through. A passkey
+      // batch can fail after it was sent, so it never gets this.
+      if (!sent && !passkey) throw Object.assign(e, { nothingLocked: true });
+      if (!sent) throw e;
+      // Once the create is sent, the deal may exist: say so, so the user doesn't create it twice.
+      if (e.message === "Transaction reverted") throw e;
       throw new Error("Sent, but couldn't confirm it. Check the Escrow list before creating it again.");
     }
-    // One passkey transaction can carry other wallets' operations too: take only our own invoice.
-    const [log] = parseEventLogs({ abi: escrowAbi, eventName: "InvoiceCreated", logs: receipt.logs }).filter(
-      (l) => l.address.toLowerCase() === escrow.toLowerCase() && l.args.freelancer.toLowerCase() === address.toLowerCase(),
-    );
-    if (!log) throw new Error("No invoice was created. Check the Escrow list before trying again.");
-    return Number(log.args.id);
+    const id = dealIdFromLogs(receipt.logs, { escrow, client: address });
+    if (id === null) throw new Error("No deal was created. Check the Escrow list before trying again.");
+    return id;
   };
 }
