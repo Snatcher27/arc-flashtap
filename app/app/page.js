@@ -20,7 +20,7 @@ export default function Home() {
       <PasskeyCard />
       <div className="grid grid-cols-2 gap-3">
         {ACTIONS.map(({ href, label, hint, Icon }) => (
-          <Link key={href} href={href} className="rounded-3xl border border-line bg-panel p-4 transition odd:last:col-span-2 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">
+          <Link key={href} href={href} className="rounded-2xl border border-line bg-panel p-4 shadow-[0_8px_30px_rgb(0_0_0/0.06)] transition odd:last:col-span-2 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent">
             <Icon className="text-accent" size={26} />
             <div className="mt-3 font-semibold">{label}</div>
             <div className="text-xs text-subtle">{hint}</div>

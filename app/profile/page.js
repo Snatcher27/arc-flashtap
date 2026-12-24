@@ -8,6 +8,7 @@ import { photoFromFile, useProfile } from "@/hooks/useProfile";
 import { useToast } from "@/components/ui/Toast";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
+import Highlight from "@/components/ui/Highlight";
 import Card from "@/components/ui/Card";
 
 export default function ProfilePage() {
@@ -37,7 +38,7 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">Profile</h1>
+      <h1 className="text-2xl font-display font-extrabold"><Highlight>Profile</Highlight></h1>
       <Card className="text-center">
         <button onClick={() => file.current?.click()} className="relative mx-auto block rounded-full focus-visible:outline-2 focus-visible:outline-accent" aria-label="Choose a photo">
           <Avatar address={address} photo={view.photo} size={112} className="border-2 border-line" />

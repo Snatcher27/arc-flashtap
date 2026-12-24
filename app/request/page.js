@@ -23,6 +23,7 @@ import InvoiceList from "@/components/InvoiceList";
 import AmountField from "@/components/ui/AmountField";
 import Avatar from "@/components/ui/Avatar";
 import Button from "@/components/ui/Button";
+import Highlight from "@/components/ui/Highlight";
 import Card from "@/components/ui/Card";
 import Steps from "@/components/ui/Steps";
 
@@ -43,7 +44,7 @@ function EscrowScreen() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Escrow</h1>
+      <h1 className="text-3xl font-display font-extrabold"><Highlight>Escrow</Highlight></h1>
       <p className="mt-1 text-muted">The client&apos;s USDC is locked on Arc until they accept the work.</p>
       <Card className="mt-6">
         {!network.escrow && !busy ? (
@@ -81,7 +82,7 @@ function PaidCard({ done, onOpen, onAnother }) {
   return (
     <div className="rounded-2xl border border-line bg-field p-4 text-center">
       <p className="font-semibold text-fg">Deal #{done.id} is paid into escrow.</p>
-      <Link href={done.url} onClick={onOpen} className="mt-3 flex min-h-12 items-center justify-center rounded-2xl bg-accent font-semibold text-accent-fg">Open deal</Link>
+      <Link href={done.url} onClick={onOpen} className="mt-3 flex min-h-12 items-center justify-center rounded-2xl bg-brand font-semibold text-brand-fg hover:brightness-95">Open deal</Link>
       <Button variant="ghost" className="mt-2 w-full" onClick={onAnother}>Hire someone else</Button>
     </div>
   );

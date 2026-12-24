@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Droplets, ExternalLink, Fingerprint, FileText, Smartphone, Volume2 } from "lucide-react";
 import Card from "@/components/ui/Card";
+import Highlight from "@/components/ui/Highlight";
 
 export const metadata = { title: "FlashTap demo guide" };
 
@@ -21,7 +22,7 @@ export default function DemoPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Demo guide</h1>
+        <h1 className="text-3xl font-display font-extrabold">Demo <Highlight>guide</Highlight></h1>
         <p className="mt-2 text-muted">
           FlashTap lets anyone get paid in USDC from anywhere — any chain, one tap or one sound, settled in seconds on Arc.
           It uses Circle Gateway, Bridge Kit and Modular Wallets. Everything below runs on Arc Testnet.

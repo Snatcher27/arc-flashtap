@@ -18,6 +18,7 @@ import { PublicTextField, textFits } from "./escrow/TextAction";
 import { nameOf, splitText, timeText } from "./escrow/format";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+import Highlight from "./ui/Highlight";
 import { useToast } from "./ui/Toast";
 
 const POLL_MS = 30_000;
@@ -136,7 +137,7 @@ function Queue({ network }) {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold">Problems to settle</h1>
+      <h1 className="text-xl font-display font-extrabold">Problems to <Highlight>settle</Highlight></h1>
       {notices.map((notice) => (
         <Card key={notice} role="alert"><p className="text-sm">{notice}</p></Card>
       ))}

@@ -6,6 +6,7 @@ import { formatUsdc } from "@/lib/money";
 import { shortAddress } from "@/lib/format";
 import { useNetwork } from "@/lib/network";
 import { useActivity } from "@/hooks/useActivity";
+import Reveal from "./ui/Reveal";
 
 function when(ts) {
   const s = Math.max(0, Date.now() / 1000 - ts);
@@ -33,12 +34,12 @@ export default function ActivityList() {
       ) : !items.length ? (
         <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-subtle">No USDC activity on Arc yet.</p>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel">
-          {items.map((a) => {
+        <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_8px_30px_rgb(0_0_0/0.06)]">
+          {items.map((a, i) => {
             const In = a.dir === "in";
             const who = a.counterparty === zeroAddress ? "Circle Gateway" : shortAddress(a.counterparty);
             return (
-              <li key={`${a.hash}:${a.logIndex}`}>
+              <Reveal as="li" key={`${a.hash}:${a.logIndex}`} delay={Math.min(i, 5) * 60}>
                 <a href={`${network.explorer}/tx/${a.hash}`} target="_blank" rel="noreferrer" className="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-fg/5">
                   <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${In ? "bg-success/15 text-success" : "bg-line/60 text-muted"}`}>
                     {In ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}
@@ -51,7 +52,7 @@ export default function ActivityList() {
                     {In ? "+" : "−"}${formatUsdc(a.value)}
                   </span>
                 </a>
-              </li>
+              </Reveal>
             );
           })}
         </ul>

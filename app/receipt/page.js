@@ -9,6 +9,7 @@ import { invoiceFromUrl } from "@/lib/invoice";
 import { formatUsdc } from "@/lib/money";
 import InvoiceView from "@/components/InvoiceView";
 import Button from "@/components/ui/Button";
+import Highlight from "@/components/ui/Highlight";
 import Card from "@/components/ui/Card";
 
 const Row = ({ label, children }) => (
@@ -92,7 +93,7 @@ function ReceiptScreen() {
 export default function ReceiptPage() {
   return (
     <Suspense>
-      <h1 className="ft-no-print mb-4 text-3xl font-bold">Receipt</h1>
+      <h1 className="ft-no-print mb-4 text-3xl font-display font-extrabold"><Highlight>Receipt</Highlight></h1>
       <ReceiptScreen />
     </Suspense>
   );

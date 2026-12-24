@@ -12,6 +12,7 @@ import { useSplitStatus } from "@/hooks/useSplitStatus";
 import RequestCard from "@/components/RequestCard";
 import AmountField from "@/components/ui/AmountField";
 import Button from "@/components/ui/Button";
+import Highlight from "@/components/ui/Highlight";
 import Card from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 
@@ -118,7 +119,7 @@ export default function SplitPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Split bill</h1>
+      <h1 className="text-3xl font-display font-extrabold">Split <Highlight>bill</Highlight></h1>
       <p className="mt-1 text-muted">Everyone pays their share to you, each with their own chirp, QR or link.</p>
       <Card className="mt-6">
         {!address ? (

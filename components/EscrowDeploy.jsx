@@ -10,6 +10,7 @@ import { escrowAbi } from "@/lib/escrowAbi";
 import { useNetwork } from "@/lib/network";
 import Button from "./ui/Button";
 import Card from "./ui/Card";
+import Highlight from "./ui/Highlight";
 
 const { arc, explorer } = NETWORKS.testnet;
 
@@ -96,7 +97,7 @@ export default function EscrowDeploy() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Deploy escrow</h1>
+      <h1 className="text-3xl font-display font-extrabold">Deploy <Highlight>escrow</Highlight></h1>
       <p className="mt-1 text-muted">Puts the FlashTap escrow contract on Arc Testnet.</p>
       <Card className="mt-6">{body()}</Card>
     </div>

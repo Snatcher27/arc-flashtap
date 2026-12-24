@@ -89,7 +89,7 @@ export default function PayConfirm({ state, onPay, onBack, invoice = null, name 
         <div className="mt-5 rounded-2xl border border-line bg-field p-4" role="status">
           <p className="flex items-center gap-2 font-semibold text-success"><CircleCheck size={20} /> Already paid</p>
           <p className="mt-1 text-sm text-muted">This request was paid on Arc. Paying again would send the money twice. If more is owed, ask for a new request.</p>
-          <Link href={`/receipt?net=${network.id}&tx=${paid.payment.txHash}`} className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl bg-accent font-semibold text-accent-fg">View receipt</Link>
+          <Link href={`/receipt?net=${network.id}&tx=${paid.payment.txHash}`} className="mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl bg-brand font-semibold text-brand-fg hover:brightness-95">View receipt</Link>
           <Button variant="ghost" className="mt-2 w-full" onClick={onBack}>Back</Button>
         </div>
       ) : !address ? (

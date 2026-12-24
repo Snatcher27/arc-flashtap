@@ -8,6 +8,7 @@ import { formatUsdc } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
 import { useProfile } from "@/hooks/useProfile";
 import Card from "./ui/Card";
+import Reveal from "./ui/Reveal";
 
 // "My invoices": escrow deals from the contract, then what this browser sent, with on-chain paid status.
 export default function InvoiceList({ me }) {
@@ -35,8 +36,8 @@ function EscrowList({ me }) {
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-danger">Couldn&apos;t load escrow deals.</p>}
       <ul className="mt-3 divide-y divide-line">
-        {deals.map(({ id, deal }) => (
-          <li key={id} className="flex items-center justify-between gap-3 py-3">
+        {deals.map(({ id, deal }, i) => (
+          <Reveal as="li" key={id} delay={Math.min(i, 5) * 60} className="flex items-center justify-between gap-3 py-3">
             <div className="min-w-0">
               <p className="font-mono">${formatUsdc(deal.amount)}</p>
               <p className="text-xs text-subtle">{statusLabel(deal.status)}</p>
@@ -44,7 +45,7 @@ function EscrowList({ me }) {
             <Link href={escrowUrl({ net: network.id, id, name: deal.freelancer.toLowerCase() === me.toLowerCase() ? name : "" })} className="flex min-h-10 shrink-0 items-center px-2 text-sm font-semibold text-accent">
               Open
             </Link>
-          </li>
+          </Reveal>
         ))}
       </ul>
     </Card>
@@ -65,10 +66,10 @@ function SentList({ me }) {
         </button>
       </div>
       <ul className="mt-3 divide-y divide-line">
-        {invoices.map((x) => {
+        {invoices.map((x, i) => {
           const s = statuses.get(x.request.id);
           return (
-            <li key={x.request.id} className="flex items-center justify-between gap-3 py-3">
+            <Reveal as="li" key={x.request.id} delay={Math.min(i, 5) * 60} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="truncate font-medium">{x.invoice?.forText || x.invoice?.name || "Invoice"}</p>
                 <p className="text-xs text-subtle">{new Date(x.createdAt).toLocaleDateString()}{x.invoice?.due ? ` · due ${x.invoice.due}` : ""}</p>
@@ -83,7 +84,7 @@ function SentList({ me }) {
                   <p className="text-xs text-subtle">Waiting</p>
                 )}
               </div>
-            </li>
+            </Reveal>
           );
         })}
       </ul>

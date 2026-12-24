@@ -16,6 +16,7 @@ import TodayCard from "@/components/TodayCard";
 import AddressView from "@/components/ui/AddressView";
 import AmountField from "@/components/ui/AmountField";
 import Button from "@/components/ui/Button";
+import Highlight from "@/components/ui/Highlight";
 import Card from "@/components/ui/Card";
 import { useToast } from "@/components/ui/Toast";
 
@@ -93,7 +94,7 @@ export default function MerchantPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Merchant</h1>
+      <h1 className="text-3xl font-display font-extrabold"><Highlight>Merchant</Highlight></h1>
       <p className="mt-1 text-muted">Enter an amount. Your phone chirps the request; the customer&apos;s phone hears it.</p>
       <Card className="mt-6">
         {!address ? (

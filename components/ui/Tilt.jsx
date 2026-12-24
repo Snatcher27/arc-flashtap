@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 import { tiltFor } from "@/lib/motion";
 
 // Leans toward a mouse or trackpad pointer; on touch, globals.css gives a slight press-in.
-export default function Tilt({ max = 6, className = "", children, ...props }) {
+// className goes on the outer box, innerClassName on the part that tilts (e.g. h-full).
+export default function Tilt({ max = 6, className = "", innerClassName = "", onTouchStart, children, ...props }) {
   const box = useRef(null);
   const card = useRef(null);
 
@@ -27,10 +28,10 @@ export default function Tilt({ max = 6, className = "", children, ...props }) {
     };
   }, [max]);
 
-  // The empty onTouchStart makes iOS Safari apply :active.
+  // Having an onTouchStart at all makes iOS Safari apply :active.
   return (
-    <div {...props} ref={box} className={className} onTouchStart={() => {}}>
-      <div ref={card} className="ft-tilt">{children}</div>
+    <div {...props} ref={box} className={className} onTouchStart={(e) => onTouchStart?.(e)}>
+      <div ref={card} className={`ft-tilt ${innerClassName}`}>{children}</div>
     </div>
   );
 }

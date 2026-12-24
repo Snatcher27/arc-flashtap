@@ -11,6 +11,7 @@ import PayConfirm from "@/components/PayConfirm";
 import QrScan from "@/components/QrScan";
 import Receipt from "@/components/Receipt";
 import Button from "@/components/ui/Button";
+import Highlight from "@/components/ui/Highlight";
 import { useToast } from "@/components/ui/Toast";
 
 function PayScreen() {
@@ -54,7 +55,7 @@ function PayScreen() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold">Pay</h1>
+      <h1 className="text-3xl font-display font-extrabold"><Highlight>Pay</Highlight></h1>
       <p className="mt-1 text-muted">Hold your phone near the merchant&apos;s phone and tap listen.</p>
 
       <div className="my-8 flex justify-center">

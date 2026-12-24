@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Ear, ReceiptText, Smartphone, Volume2 } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import Highlight from "@/components/ui/Highlight";
 import Avatar from "@/components/ui/Avatar";
 import AddressView from "@/components/ui/AddressView";
 import { decodeRequest, encodeRequest } from "@/lib/payload";
@@ -32,7 +33,7 @@ export default function TryChirp() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-bold">Try it, no wallet needed</h1>
+        <h1 className="text-3xl font-display font-extrabold">Try it, <Highlight>no wallet</Highlight> needed</h1>
         <p className="mt-2 text-muted">
           A shop asks for $1 by playing a short sound. Tap play and listen: that sound is the whole payment request.
         </p>

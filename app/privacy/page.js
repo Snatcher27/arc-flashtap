@@ -1,4 +1,5 @@
 import Card from "@/components/ui/Card";
+import Highlight from "@/components/ui/Highlight";
 
 export const metadata = { title: "Privacy · FlashTap" };
 
@@ -14,7 +15,7 @@ const SECTIONS = [
 export default function Privacy() {
   return (
     <div className="space-y-4">
-      <h1 className="text-3xl font-bold">Privacy</h1>
+      <h1 className="text-3xl font-display font-extrabold"><Highlight>Privacy</Highlight></h1>
       <p className="text-muted">Short version: no accounts and no tracking. What you put in an escrow deal is public.</p>
       {SECTIONS.map(([title, text]) => (
         <Card key={title}>

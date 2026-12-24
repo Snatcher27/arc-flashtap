@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import Card from "@/components/ui/Card";
+import Highlight from "@/components/ui/Highlight";
 import { NETWORKS } from "@/lib/chains";
 import { formatUsdc } from "@/lib/money";
 import { shortAddress } from "@/lib/format";
@@ -62,7 +63,7 @@ export default async function StatsPage({ searchParams }) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-3xl font-bold">FlashTap usage</h1>
+        <h1 className="text-3xl font-display font-extrabold">FlashTap <Highlight>usage</Highlight></h1>
         <p className="mt-2 text-muted">
           Live numbers. Each payment is counted only after our server reads it on Arc and finds a FlashTap-tagged USDC transfer, a Circle Gateway
           mint or an escrow payout, so every one below links to its transaction.
