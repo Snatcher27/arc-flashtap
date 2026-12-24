@@ -1,13 +1,15 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useAccount, useBlock, useReadContract, useReadContracts } from "wagmi";
+import { useAccount, useBlock, usePublicClient, useReadContract } from "wagmi";
+import { useQuery } from "@tanstack/react-query";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
-import { disputedQueue, escrowUrl, fallbackLeft, newestIds, normalizeDeal, splitAmounts, percent } from "@/lib/escrow";
+import { escrowUrl, fallbackLeft, newestIds, normalizeDeal, percent, queueRows, settledNotice, splitAmounts } from "@/lib/escrow";
 import { escrowAbi } from "@/lib/escrowAbi";
 import { escrowError } from "@/lib/escrowError";
 import { formatUsdc } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
+import { NETWORKS } from "@/lib/chains";
 import { useEscrowSend } from "@/hooks/useEscrowSend";
 import { EscrowNotice, PublicText } from "./EscrowDeal";
 import AiSuggestion from "./escrow/AiSuggestion";
@@ -21,8 +23,10 @@ import { useToast } from "./ui/Toast";
 const POLL_MS = 30_000;
 
 // Settles one disputed deal. The inputs lock while the confirmation shows, so what it says is what gets sent.
-function SettleForm({ net, id, deal, onDone }) {
+function SettleForm({ net, id, deal, onDone, onGone }) {
   const send = useEscrowSend(net);
+  const { escrow, arc } = NETWORKS[net];
+  const client = usePublicClient({ chainId: arc.id });
   const toast = useToast();
   const [verdict, setVerdict] = useState("");
   const [bps, setBps] = useState(null); // set = asking to confirm
@@ -39,6 +43,10 @@ function SettleForm({ net, id, deal, onDone }) {
       setBps(null);
     } catch (e) {
       setError(escrowError(e, "resolve"));
+      // If someone else settled it, this card is about to leave the list: say so at the top of the page instead.
+      const now = await client.readContract({ address: escrow, abi: escrowAbi, functionName: "getDeal", args: [BigInt(id)] }).catch(() => null);
+      const notice = now && settledNotice(id, normalizeDeal(now).status);
+      if (notice) onGone(notice);
     }
     setBusy(false);
     onDone();
@@ -68,7 +76,7 @@ function SettleForm({ net, id, deal, onDone }) {
   );
 }
 
-function Dispute({ net, id, deal, chainNow, onDone }) {
+function Dispute({ net, id, deal, chainNow, onDone, onGone }) {
   const proposals = [
     ["Client proposes", deal.clientProposal],
     ["Freelancer proposes", deal.freelancerProposal],
@@ -99,52 +107,49 @@ function Dispute({ net, id, deal, chainNow, onDone }) {
       <div className="text-sm">
         <AiSuggestion net={net} id={id} deal={deal} role="arbiter" freelancerName="the freelancer" onDone={onDone} />
       </div>
-      <SettleForm net={net} id={id} deal={deal} onDone={onDone} />
+      <SettleForm net={net} id={id} deal={deal} onDone={onDone} onGone={onGone} />
     </Card>
   );
 }
 
-// The disputed deals among the newest 200, oldest dispute first.
+// The disputed deals among the newest 200, oldest dispute first. One query under a fixed key reads the count and the
+// deals together: the last list stays up while the next one loads, so a card keeps what the arbiter has typed.
 function Queue({ network }) {
-  const contract = { address: network.escrow, abi: escrowAbi, chainId: network.arc.id };
-  const count = useReadContract({ ...contract, functionName: "dealCount", query: { refetchInterval: POLL_MS } });
-  const ids = count.data === undefined ? [] : newestIds(count.data);
-  const reads = useReadContracts({
-    contracts: ids.map((id) => ({ ...contract, functionName: "getDeal", args: [id] })),
-    batchSize: 4096, // bytes of call data: about 110 deals per request
-    query: { enabled: ids.length > 0, refetchInterval: POLL_MS },
+  const client = usePublicClient({ chainId: network.arc.id });
+  const [notices, setNotices] = useState([]);
+  const list = useQuery({
+    queryKey: ["escrowQueue", network.arc.id, network.escrow],
+    refetchInterval: POLL_MS,
+    queryFn: async () => {
+      const contract = { address: network.escrow, abi: escrowAbi };
+      const ids = newestIds(await client.readContract({ ...contract, functionName: "dealCount" }));
+      const contracts = ids.map((id) => ({ ...contract, functionName: "getDeal", args: [id] }));
+      // batchSize is bytes of call data: about 110 deals per request.
+      return queueRows(ids, ids.length ? await client.multicall({ contracts, batchSize: 4096 }) : []);
+    },
   });
   const block = useBlock({ chainId: network.arc.id, query: { refetchInterval: 10_000 } });
 
-  const refresh = async () => {
-    const { data } = await count.refetch();
-    if (data) await reads.refetch();
-  };
-
-  // A deal that failed to load could be a disputed one, so never call the list complete then.
-  const failed = count.isError || reads.isError || !!reads.data?.some((r) => r.status === "failure");
-  const loaded = count.data !== undefined && (ids.length === 0 || !!reads.data);
-  const queue = disputedQueue(
-    ids.flatMap((id, i) => {
-      const result = reads.data?.[i]?.result;
-      return result ? [{ id: Number(id), deal: normalizeDeal(result) }] : [];
-    }),
-  );
+  const { data: queue, isError, refetch } = list;
   const chainNow = block.data ? Number(block.data.timestamp) : null;
+  const gone = (notice) => setNotices((all) => (all.includes(notice) ? all : [...all, notice]));
 
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">Problems to settle</h1>
-      {failed && (
+      {notices.map((notice) => (
+        <Card key={notice} role="alert"><p className="text-sm">{notice}</p></Card>
+      ))}
+      {isError && (
         <Card role="alert">
           <p className="text-sm text-muted">Arc didn&apos;t answer, so this list may be incomplete.</p>
-          <Button variant="secondary" className="mt-3 w-full" onClick={refresh}>Check again</Button>
+          <Button variant="secondary" className="mt-3 w-full" onClick={() => refetch()}>Check again</Button>
         </Card>
       )}
-      {!failed && !loaded && <Card><p className="text-muted">Loading from Arc…</p></Card>}
-      {!failed && loaded && queue.length === 0 && <Card><p className="text-muted">No problems waiting.</p></Card>}
-      {queue.map(({ id, deal }) => (
-        <Dispute key={id} net={network.id} id={id} deal={deal} chainNow={chainNow} onDone={refresh} />
+      {!isError && !queue && <Card><p className="text-muted">Loading from Arc…</p></Card>}
+      {!isError && queue?.length === 0 && <Card><p className="text-muted">No problems waiting.</p></Card>}
+      {queue?.map(({ id, deal }) => (
+        <Dispute key={id} net={network.id} id={id} deal={deal} chainNow={chainNow} onDone={refetch} onGone={gone} />
       ))}
     </div>
   );
