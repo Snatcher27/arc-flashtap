@@ -4,7 +4,8 @@ import Button from "../ui/Button";
 import { splitText } from "./format";
 
 // Pick the freelancer's share: a slider in 5% steps, or type any percentage (two decimals at most).
-export default function SplitPicker({ amount, freelancerName, busy, onPropose, onClose }) {
+// The arbiter's screen passes its own button label, a verdict field as children, and no onClose.
+export default function SplitPicker({ amount, freelancerName, busy, onPropose, onClose, label = "Propose this split", ready = true, children }) {
   const [pct, setPct] = useState("50");
   const n = Number(pct);
   const valid = pct.trim() !== "" && Number.isFinite(n) && n >= 0 && n <= 100;
@@ -21,8 +22,9 @@ export default function SplitPicker({ amount, freelancerName, busy, onPropose, o
         </div>
       </div>
       <p className="mt-2 text-sm text-muted">{valid ? splitText(amount, bps, freelancerName) : "Enter a share from 0 to 100%."}</p>
-      <Button className="mt-3 w-full" disabled={!valid} loading={busy} onClick={() => onPropose(bps)}>Propose this split</Button>
-      <Button variant="ghost" className="w-full" disabled={busy} onClick={onClose}>Close</Button>
+      {children}
+      <Button className="mt-3 w-full" disabled={!valid || !ready} loading={busy} onClick={() => onPropose(bps)}>{label}</Button>
+      {onClose && <Button variant="ghost" className="w-full" disabled={busy} onClick={onClose}>Close</Button>}
     </div>
   );
 }

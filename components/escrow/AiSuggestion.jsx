@@ -8,6 +8,7 @@ import Button from "../ui/Button";
 
 // Asks the server for an AI split on a button press. "Agree to this split" proposes it on-chain from this wallet,
 // the same proposeSplit call as "Propose a split". If the other side already proposed the same split, that pays out.
+// The arbiter only reads it: they are not a side, so there is nothing to agree to.
 export default function AiSuggestion({ net, id, deal, role, freelancerName, onDone }) {
   const send = useEscrowSend(net);
   const [state, setState] = useState("idle"); // idle | loading | ready | error
@@ -18,6 +19,8 @@ export default function AiSuggestion({ net, id, deal, role, freelancerName, onDo
   const [sendError, setSendError] = useState(null);
   const [proposed, setProposed] = useState(false);
 
+  const arbiter = role === "arbiter";
+
   async function ask() {
     setState("loading");
     setMessage(null);
@@ -26,7 +29,7 @@ export default function AiSuggestion({ net, id, deal, role, freelancerName, onDo
       const res = await fetch("/api/escrow/suggest", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ net, id }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setMessage(res.status === 503 && body.error === "The AI suggestion isn't available yet" ? "The AI suggestion isn't available yet. You can still propose a split below." : body.error || "Couldn't get a suggestion. Try again.");
+        setMessage(res.status === 503 && body.error === "The AI suggestion isn't available yet" ? `The AI suggestion isn't available yet. You can still ${arbiter ? "settle" : "propose a split"} below.` : body.error || "Couldn't get a suggestion. Try again.");
         return setState("error");
       }
       setSuggestion(body);
@@ -70,7 +73,7 @@ export default function AiSuggestion({ net, id, deal, role, freelancerName, onDo
           <p className="font-semibold">AI suggestion: {percent(bps)} to {freelancerName}, {percent(10_000 - bps)} {back}</p>
           <p className="mt-1 text-muted">${formatUsdc(amounts.toFreelancer)} to {freelancerName}, ${formatUsdc(amounts.toClient)} {back}</p>
           <p className="mt-2 break-words text-fg">{suggestion.reason}</p>
-          {proposed || mine === bps ? (
+          {arbiter ? null : proposed || mine === bps ? (
             <p className="mt-3 text-sm text-fg">You proposed this split. It pays out when the other side agrees to it.</p>
           ) : confirm ? (
             <div className="mt-3 rounded-2xl border border-line bg-field p-4" role="group" aria-label="Confirm">
@@ -86,7 +89,7 @@ export default function AiSuggestion({ net, id, deal, role, freelancerName, onDo
           {sendError && <p className="mt-2 text-sm text-danger" role="alert">{sendError}</p>}
         </div>
       )}
-      <p className="mt-2 text-xs text-subtle">Only a suggestion. Nothing moves unless both of you agree, or the arbiter decides.</p>
+      <p className="mt-2 text-xs text-subtle">{arbiter ? "Only a suggestion. Nothing moves until you settle." : "Only a suggestion. Nothing moves unless both of you agree, or the arbiter decides."}</p>
     </div>
   );
 }

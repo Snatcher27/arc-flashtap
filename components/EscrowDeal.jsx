@@ -29,7 +29,7 @@ export function EscrowNotice({ title, children }) {
   );
 }
 
-function PublicText({ label, text }) {
+export function PublicText({ label, text }) {
   if (!text) return null;
   return (
     <div className="flex gap-2">

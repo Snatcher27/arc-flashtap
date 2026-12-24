@@ -7,10 +7,10 @@ import { escrowAbi } from "@/lib/escrowAbi";
 import { nextFundStep } from "@/lib/escrow";
 import { sendCalls } from "@/lib/sendCalls";
 
-const FUNCTION = { cancel: "cancel", fund: "fund", submit: "submitWork", release: "release", claim: "claim", refund: "refund", dispute: "dispute", propose: "proposeSplit", agree: "proposeSplit", fallback: "fallbackSplit" };
+const FUNCTION = { cancel: "cancel", fund: "fund", submit: "submitWork", release: "release", claim: "claim", refund: "refund", dispute: "dispute", propose: "proposeSplit", agree: "proposeSplit", fallback: "fallbackSplit", resolve: "resolve" };
 
 // Sends one escrow action from the connected wallet on the link's network. `arg` is the work or reason text, or the
-// freelancer's share in bps. `onStep(i, total)` reports which call of a multi-call action is being sent.
+// freelancer's share in bps; for resolve it is [bps, verdict]. `onStep(i, total)` reports which call of a multi-call action is being sent.
 export function useEscrowSend(net) {
   const { address, connector, chainId } = useAccount();
   const { switchChainAsync } = useSwitchChain();
@@ -19,7 +19,7 @@ export function useEscrowSend(net) {
   const client = usePublicClient({ chainId: arc.id });
 
   async function callsFor(action, id, amount, arg) {
-    const extra = action === "submit" || action === "dispute" || action === "propose" || action === "agree" ? [arg] : [];
+    const extra = action === "resolve" ? arg : action === "submit" || action === "dispute" || action === "propose" || action === "agree" ? [arg] : [];
     const main = { to: escrow, data: encodeFunctionData({ abi: escrowAbi, functionName: FUNCTION[action], args: [BigInt(id), ...extra] }) };
     if (action !== "fund") return [main];
     const allowance = await client.readContract({ address: ARC_USDC, abi: erc20Abi, functionName: "allowance", args: [address, escrow] });
