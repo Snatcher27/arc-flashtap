@@ -9,7 +9,7 @@ function subscribe(cb) {
 const read = () => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
 
 export function useTheme() {
-  const theme = useSyncExternalStore(subscribe, read, () => "dark");
+  const theme = useSyncExternalStore(subscribe, read, () => "light");
   const toggle = useCallback(() => {
     const next = nextTheme(read());
     document.documentElement.dataset.theme = next;

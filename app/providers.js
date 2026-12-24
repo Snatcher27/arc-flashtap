@@ -13,7 +13,7 @@ const queryClient = new QueryClient();
 export default function Providers({ children }) {
   const { theme } = useTheme();
   const t = TOKENS[theme];
-  const rkTheme = (theme === "dark" ? darkTheme : lightTheme)({ accentColor: t.accent, accentColorForeground: t["accent-fg"], borderRadius: "large" });
+  const rkTheme = (theme === "dark" ? darkTheme : lightTheme)({ accentColor: t.brand, accentColorForeground: t["brand-fg"], borderRadius: "large" });
   return (
     <WagmiProvider config={wagmiConfig}>
       <QueryClientProvider client={queryClient}>
