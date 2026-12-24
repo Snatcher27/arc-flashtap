@@ -72,7 +72,7 @@ const code = (path) => `${GITHUB}/blob/main/${path}`;
 const STACK = [
   { title: "Circle Gateway", href: code("lib/gateway.js"), text: "One USDC balance across Base, Avalanche and Arc. Pay from any of them and it arrives on Arc in seconds." },
   { title: "Circle Bridge Kit", href: code("hooks/useBridge.js"), text: "Top up from Ethereum to Arc in a couple of taps." },
-  { title: "Circle Modular Wallets", href: code("lib/passkeyConnector.js"), text: "New to crypto? Create a wallet with your fingerprint or face. No seed phrase, and gas is sponsored on Arc." },
+  { title: "Circle Modular Wallets", href: code("lib/passkeyConnector.js"), text: "New to crypto? Create a wallet with your fingerprint or face. No seed phrase, and gas is sponsored on Arc Testnet. If Circle refuses, the wallet pays about $0.01." },
   { title: "Arc", href: code("lib/chains.js"), text: "Settles in USDC on Arc, where gas is paid in USDC too. No other token to hold." },
 ];
 
@@ -158,7 +158,7 @@ export default function Landing() {
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs text-subtle">*Measured on Arc Testnet.</p>
+          <p className="mt-3 text-xs text-subtle">*Measured on Arc Testnet, from the pay tap to the money arriving.</p>
           <Suspense fallback={null}><LiveStats /></Suspense>
         </section>
 

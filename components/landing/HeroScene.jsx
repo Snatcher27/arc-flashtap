@@ -170,9 +170,10 @@ export default function HeroScene({ onReady, onFail }) {
         screens.payer(pose.screens.payer);
       }
 
+      if (!coin) return; // model still loading: don't draw lights-only frames on the hidden canvas
       gl.render(scene, camera);
       // Frame 2 means frame 1 is on screen: the image can now be swapped for the canvas.
-      if (!ready && coin && ++frames === 2) {
+      if (!ready && ++frames === 2) {
         ready = true;
         onReady();
       }

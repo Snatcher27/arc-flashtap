@@ -104,8 +104,7 @@ body {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
-.ft-enter, .ft-rise { animation: ft-enter 0.25s ease-out backwards; }
-.ft-rise { animation-duration: 0.5s; }
+.ft-enter { animation: ft-enter 0.25s ease-out backwards; }
 
 @keyframes ft-draw { to { stroke-dashoffset: 0; } }
 .ft-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ft-draw 0.5s ease-out 0.1s forwards; }
@@ -168,7 +167,7 @@ details[open] > summary .ft-faq-plus { transform: rotate(45deg); }
 @media (prefers-reduced-motion: reduce) {
   .ft-pulse, .ft-pop { animation: none; }
   .ft-wave { animation: none; opacity: 0.35; transform: scale(1); }
-  .ft-enter, .ft-rise, .ft-draw, .ft-burst { animation: none; }
+  .ft-enter, .ft-draw, .ft-burst { animation: none; }
   .ft-draw { stroke-dashoffset: 0; }
   .ft-burst { opacity: 0; }
   [data-reveal="on"] .ft-reveal,

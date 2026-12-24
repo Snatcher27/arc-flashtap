@@ -8,7 +8,7 @@ import DrawCheck from "./ui/DrawCheck";
 // three.js is a lazy chunk, fetched only when the paid screen opens on a capable device.
 const PaidCoinScene = dynamic(() => import("./PaidCoinScene"), { ssr: false, loading: () => null });
 
-const START = 600; // ms after open: after the check has drawn, so shader compile never stutters it
+const START = 1000; // ms after open: after the check has drawn, so shader compile never stutters it
 const GIVE_UP = 4000; // ms after open: a coin that is not on screen by now is dropped, never swapped in late
 
 class CoinBoundary extends Component {

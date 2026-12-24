@@ -169,7 +169,9 @@ BPY_PYTHON=.venv-bpy/bin/python npm run 3d:build
 ```
 
 `scripts/3d/build.sh` uses `BLENDER` if set, then `BPY_PYTHON`, then `python3` if it can import `bpy`, then `blender`
-on the PATH. The still is an Eevee render, which needs OpenGL; on a headless Linux box install Mesa first
+on the PATH. With `BLENDER`, Pillow
+must be installed into Blender's bundled Python (`scripts/3d/build_models.py` imports `PIL`), e.g.
+`/path/to/blender/<ver>/python/bin/python3.* -m pip install pillow`. The still is an Eevee render, which needs OpenGL; on a headless Linux box install Mesa first
 (`apt-get install -y libegl1 libgl1-mesa-dri libgles2`). The glTF is exported with Draco off.
 
 ## Known limits
