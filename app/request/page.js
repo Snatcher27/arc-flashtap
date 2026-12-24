@@ -2,6 +2,7 @@
 import { Suspense, useState } from "react";
 import { useAccount, useReadContracts } from "wagmi";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { erc20Abi } from "viem";
 import { ShieldCheck } from "lucide-react";
@@ -11,7 +12,7 @@ import { useNetwork } from "@/lib/network";
 import { dueInPast, localDay } from "@/lib/invoice";
 import { TERMS_MAX_BYTES, dueDateToChain, escrowUrl, hireFromUrl, maxDueDay, needUsdc, nextFundStep, parseFreelancer } from "@/lib/escrow";
 import { escrowError } from "@/lib/escrowError";
-import { IDLE, setPending } from "@/lib/escrowPending";
+import { IDLE, getPending, pendingFor, setPending } from "@/lib/escrowPending";
 import { useCreateEscrow } from "@/hooks/useCreateEscrow";
 import { useEscrowPending } from "@/hooks/useEscrowPending";
 import { useEscrowDeals } from "@/hooks/useEscrowDeals";
@@ -37,7 +38,7 @@ function EscrowScreen() {
   const [hire, setHire] = useState(() => hireFromUrl(params)); // the freelancer from a hire link, or null
   const [mode, setMode] = useState("hire");
   // A payment in flight keeps its form: no tab change, and a network change doesn't unmount it mid-send.
-  const { busy } = useEscrowPending();
+  const { busy, done } = pendingFor(useEscrowPending(), address);
 
   return (
     <div>
@@ -59,6 +60,8 @@ function EscrowScreen() {
             </div>
             {!address ? (
               <Button className="w-full" onClick={openConnectModal}>Connect wallet to start</Button>
+            ) : mode === "hire" && done ? (
+              <PaidCard done={done} onAnother={() => { setPending(IDLE); setHire(null); }} />
             ) : mode === "hire" ? (
               <HireForm hire={hire} onChange={() => setHire(null)} />
             ) : (
@@ -68,6 +71,17 @@ function EscrowScreen() {
         )}
       </Card>
       <InvoiceList me={address} />
+    </div>
+  );
+}
+
+// After a deal is paid the form doesn't come back on its own, so a second press can't pay twice.
+function PaidCard({ done, onAnother }) {
+  return (
+    <div className="rounded-2xl border border-line bg-field p-4 text-center">
+      <p className="font-semibold text-fg">Deal #{done.id} is paid into escrow.</p>
+      <Link href={done.url} className="mt-3 flex min-h-12 items-center justify-center rounded-2xl bg-accent font-semibold text-accent-fg">Open deal</Link>
+      <Button variant="ghost" className="mt-2 w-full" onClick={onAnother}>Hire someone else</Button>
     </div>
   );
 }
@@ -84,8 +98,8 @@ function HireForm({ hire, onChange }) {
   const [terms, setTerms] = useState("");
   const [due, setDue] = useState("");
   // Lives outside the form, so it survives the form unmounting mid-payment.
-  const { busy, progress, error } = useEscrowPending();
-  const setError = (text) => setPending({ error: text });
+  const { busy, progress, error } = pendingFor(useEscrowPending(), address);
+  const setError = (text) => setPending({ error: text, owner: address });
   const edit = (set) => (value) => {
     if (!busy) setError(null);
     set(value);
@@ -119,22 +133,25 @@ function HireForm({ hire, onChange }) {
   const blocked = !freelancer.ok || !parsed.ok || !loaded || !!short || !due || pastDue || lateDue || termsBytes < 1 || termsBytes > TERMS_MAX_BYTES;
 
   async function pay() {
+    if (getPending().busy) return;
     setError(null);
     const dueDate = dueDateToChain(due);
     if (dayEnded(dueDate)) return setError("That day has already ended (UTC). Pick a later due date.");
-    setPending({ busy: true, error: null, progress: null });
+    setPending({ ...IDLE, busy: true, owner: address });
     try {
       const id = await createEscrow({ freelancer: freelancer.address, amount: parsed.value, dueDate, terms: terms.trim(), onProgress: (progress) => setPending({ progress }) });
-      router.push(escrowUrl({ net: network.id, id, name: hire?.name ?? "" }));
-      setPending(IDLE);
-      return;
+      // `done` replaces the form before navigating, so the page never offers this payment again.
+      const url = escrowUrl({ net: network.id, id, name: hire?.name ?? "" });
+      setPending({ done: { net: network.id, id, url } });
+      router.push(url);
     } catch (e) {
       const text = escrowError(e, "create");
       setError(e?.nothingLocked && !text.includes("No USDC was locked") ? `${text} No USDC was locked.` : text);
       escrowDeals.refresh();
       wallet.refetch();
+    } finally {
+      setPending({ busy: false, progress: null });
     }
-    setPending({ busy: false, progress: null });
   }
 
   const steps =
@@ -156,7 +173,7 @@ function HireForm({ hire, onChange }) {
               {hire.name && <bdi className="block font-semibold">{hire.name}</bdi>}
               <code className="block break-all font-mono text-sm leading-6 text-fg">{hire.address}</code>
             </div>
-            <button onClick={onChange} disabled={busy} className="shrink-0 rounded-xl px-2 py-1 text-sm font-semibold text-accent">Change</button>
+            <button onClick={() => { setError(null); onChange(); }} disabled={busy} className="shrink-0 rounded-xl px-2 py-1 text-sm font-semibold text-accent">Change</button>
           </div>
         </div>
       ) : (
