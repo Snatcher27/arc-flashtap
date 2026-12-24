@@ -4,9 +4,10 @@ import "@rainbow-me/rainbowkit/styles.css";
 import Providers from "./providers";
 import AppShell from "@/components/AppShell";
 import { THEME_SCRIPT, TOKENS } from "@/lib/theme";
+import { REVEAL_SCRIPT } from "@/lib/motion";
 
-const display = Anybody({ subsets: ["latin"], weight: ["700", "800"], style: ["normal", "italic"], variable: "--font-display", fallback: ["system-ui", "sans-serif"] });
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans", fallback: ["system-ui", "sans-serif"] });
+const display = Anybody({ subsets: ["latin"], weight: ["700", "800"], style: ["normal", "italic"], variable: "--font-anybody", fallback: ["system-ui", "sans-serif"] });
+const sans = Inter({ subsets: ["latin"], variable: "--font-inter", fallback: ["system-ui", "sans-serif"] });
 
 export const metadata = {
   title: "FlashTap",
@@ -24,6 +25,7 @@ export default function RootLayout({ children }) {
     <html lang="en" data-theme="light" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: REVEAL_SCRIPT }} />
       </head>
       <body>
         <Providers>

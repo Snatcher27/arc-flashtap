@@ -21,9 +21,9 @@
   --color-night-fg: var(--night-fg);
   --color-night-muted: var(--night-muted);
   --color-night-line: var(--night-line);
-  /* Both set on <html> by next/font in app/layout.js. */
-  --font-sans: var(--font-sans);
-  --font-display: var(--font-display);
+  /* --font-inter and --font-anybody are set on <html> by next/font in app/layout.js. */
+  --font-sans: var(--font-inter, system-ui), system-ui, sans-serif;
+  --font-display: var(--font-anybody, system-ui), system-ui, sans-serif;
 }
 
 :root {
@@ -77,7 +77,7 @@ body {
   background: var(--ink);
   color: var(--fg);
   transition: background-color 0.25s ease, color 0.25s ease;
-  font-family: var(--font-sans);
+  font-family: var(--font-inter, system-ui), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -144,6 +144,52 @@ body {
 }
 .ft-flip-out { animation: ft-flip-out 3s ease-in-out infinite; }
 
+/* NightSection: dark-theme token values, whatever the page theme. */
+.ft-night {
+  color-scheme: dark;
+  --ink: var(--night);
+  --fg: var(--night-fg);
+  --muted: var(--night-muted);
+  --subtle: #8A8A8A;
+  --line: var(--night-line);
+  --panel: #151515;
+  --field: #101010;
+  --accent: var(--brand);
+  --accent-2: #A3E635;
+  --accent-fg: #0A0A0A;
+  --success: #4ADE80;
+  --warn: #FBBF24;
+  --danger: #F87171;
+  color: var(--fg);
+  background-color: var(--night);
+  background-image:
+    linear-gradient(var(--night-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--night-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* Reveal: hidden only when the head script set data-reveal. The 0s animation is the safety net:
+   after 3 s the content shows unless React is watching it (.is-watched), e.g. if the JS never loaded. */
+[data-reveal="on"] .ft-reveal {
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  transition-delay: var(--reveal-delay, 0ms);
+}
+[data-reveal="on"] .ft-reveal:not(.is-in) {
+  opacity: 0;
+  transform: translateY(16px);
+  animation: ft-reveal-safety 0s 3s forwards;
+}
+[data-reveal="on"] .ft-reveal.is-watched { animation: none; }
+@keyframes ft-reveal-safety { to { opacity: 1; transform: none; } }
+
+.ft-tilt { transition: transform 0.2s ease-out; }
+@media (pointer: coarse) {
+  .ft-tilt:active { transform: scale(0.98); }
+}
+
+.ft-faq-plus { transition: transform 0.2s ease; }
+details[open] > summary .ft-faq-plus { transform: rotate(45deg); }
+
 @media (prefers-reduced-motion: reduce) {
   .ft-pulse, .ft-pop, .ft-float { animation: none; }
   .ft-wave { animation: none; opacity: 0.35; transform: scale(1); }
@@ -151,12 +197,16 @@ body {
   .ft-draw { stroke-dashoffset: 0; }
   .ft-burst, .ft-coin, .ft-flip-out { opacity: 0; }
   .ft-flip { opacity: 1; transform: none; }
+  [data-reveal="on"] .ft-reveal { opacity: 1; transform: none; transition: none; animation: none; }
+  .ft-tilt, .ft-faq-plus { transition: none; }
+  .ft-tilt:active { transform: none; }
 }
 
 /* Receipt print: white paper, no app chrome. */
 @media print {
   body { background: #fff !important; color: #000 !important; transition: none !important; }
   header, nav, .ft-no-print { display: none !important; }
+  .ft-reveal { opacity: 1 !important; transform: none !important; animation: none !important; }
   main { padding: 0 !important; }
   .ft-print { background: #fff !important; color: #000 !important; border-color: #ccc !important; }
   .ft-print * { color: #000 !important; }
