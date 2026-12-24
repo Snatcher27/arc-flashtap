@@ -4,7 +4,7 @@ import { encodeFunctionData, erc20Abi } from "viem";
 import { ARC_USDC } from "@/lib/chains";
 import { ensureChain } from "@/lib/ensureChain";
 import { escrowAbi } from "@/lib/escrowAbi";
-import { dealIdFromLogs, nextFundStep } from "@/lib/escrow";
+import { dealIdFromLogs, needUsdc, nextFundStep } from "@/lib/escrow";
 import { useNetwork } from "@/lib/network";
 import { sendCalls } from "@/lib/sendCalls";
 
@@ -22,7 +22,14 @@ export function useCreateEscrow() {
     const { escrow, arc } = network;
     await ensureChain(connector, arc.id, chainId, switchChainAsync);
     const create = { to: escrow, data: encodeFunctionData({ abi: escrowAbi, functionName: "createDeal", args: [freelancer, amount, dueDate, terms] }) };
-    const allowance = await client.readContract({ address: ARC_USDC, abi: erc20Abi, functionName: "allowance", args: [address, escrow] });
+    const usdc = { address: ARC_USDC, abi: erc20Abi };
+    const [allowance, balance] = await Promise.all([
+      client.readContract({ ...usdc, functionName: "allowance", args: [address, escrow] }),
+      client.readContract({ ...usdc, functionName: "balanceOf", args: [address] }),
+    ]);
+    // No wallet prompt for a deal the client can't cover.
+    const short = needUsdc(balance, amount);
+    if (short) throw new Error(short);
     const calls =
       nextFundStep(allowance, amount) === "approve"
         ? [{ to: ARC_USDC, data: encodeFunctionData({ abi: erc20Abi, functionName: "approve", args: [escrow, amount] }) }, create]

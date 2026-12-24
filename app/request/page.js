@@ -9,7 +9,7 @@ import { ARC_USDC } from "@/lib/chains";
 import { formatUsdc, parseUsdc } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
 import { dueInPast, localDay } from "@/lib/invoice";
-import { TERMS_MAX_BYTES, dueDateToChain, escrowUrl, hireFromUrl, maxDueDay, nextFundStep, parseFreelancer } from "@/lib/escrow";
+import { TERMS_MAX_BYTES, dueDateToChain, escrowUrl, hireFromUrl, maxDueDay, needUsdc, nextFundStep, parseFreelancer } from "@/lib/escrow";
 import { escrowError } from "@/lib/escrowError";
 import { useCreateEscrow } from "@/hooks/useCreateEscrow";
 import { useEscrowDeals } from "@/hooks/useEscrowDeals";
@@ -34,13 +34,15 @@ function EscrowScreen() {
   const params = useSearchParams();
   const [hire, setHire] = useState(() => hireFromUrl(params)); // the freelancer from a hire link, or null
   const [mode, setMode] = useState("hire");
+  // A payment in flight keeps its form: no tab change, and a network change doesn't unmount it mid-send.
+  const [busy, setBusy] = useState(false);
 
   return (
     <div>
       <h1 className="text-3xl font-bold">Escrow</h1>
       <p className="mt-1 text-muted">The client&apos;s USDC is locked on Arc until they accept the work.</p>
       <Card className="mt-6">
-        {!network.escrow ? (
+        {!network.escrow && !busy ? (
           <>
             <p className="text-fg">Escrow is on Arc Testnet only for now</p>
             <Button variant="ghost" className="mt-4 w-full" onClick={() => setNetwork("testnet")}>Switch to Arc Testnet</Button>
@@ -49,14 +51,14 @@ function EscrowScreen() {
           <>
             <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl border border-line p-1" role="tablist" aria-label="Escrow">
               {MODES.map(([id, label]) => (
-                <button key={id} role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
-                  className={`min-h-10 rounded-xl text-sm font-semibold ${mode === id ? "bg-accent text-accent-fg" : "text-muted"}`}>{label}</button>
+                <button key={id} role="tab" aria-selected={mode === id} disabled={busy} onClick={() => setMode(id)}
+                  className={`min-h-10 disabled:opacity-50 rounded-xl text-sm font-semibold ${mode === id ? "bg-accent text-accent-fg" : "text-muted"}`}>{label}</button>
               ))}
             </div>
             {!address ? (
               <Button className="w-full" onClick={openConnectModal}>Connect wallet to start</Button>
             ) : mode === "hire" ? (
-              <HireForm hire={hire} onChange={() => setHire(null)} />
+              <HireForm hire={hire} onChange={() => setHire(null)} busy={busy} setBusy={setBusy} />
             ) : (
               <HireLink address={address} />
             )}
@@ -68,7 +70,7 @@ function EscrowScreen() {
   );
 }
 
-function HireForm({ hire, onChange }) {
+function HireForm({ hire, onChange, busy, setBusy }) {
   const { address, connector } = useAccount();
   const { network } = useNetwork();
   const router = useRouter();
@@ -79,9 +81,12 @@ function HireForm({ hire, onChange }) {
   const [amount, setAmount] = useState("");
   const [terms, setTerms] = useState("");
   const [due, setDue] = useState("");
-  const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState(null);
   const [error, setError] = useState(null);
+  const edit = (set) => (value) => {
+    setError(null);
+    set(value);
+  };
 
   const freelancer = parseFreelancer(hire ? hire.address : typed, address);
   const showFreelancerError = !freelancer.ok && (hire || typed.trim());
@@ -93,17 +98,22 @@ function HireForm({ hire, onChange }) {
   const termsBytes = new TextEncoder().encode(terms.trim()).length;
 
   const usdc = { address: ARC_USDC, abi: erc20Abi, chainId: network.arc.id };
+  const reading = freelancer.ok && parsed.ok && !!address;
   const wallet = useReadContracts({
     contracts: [{ ...usdc, functionName: "allowance", args: [address, network.escrow] }, { ...usdc, functionName: "balanceOf", args: [address] }],
-    query: { enabled: freelancer.ok && parsed.ok && !!address },
+    query: { enabled: reading },
   });
-  const [allowance, balance] = parsed.ok ? (wallet.data?.map((r) => r.result) ?? []) : [];
-  const lockOnly = allowance !== undefined && nextFundStep(allowance, parsed.value) === "lock";
-  const short = balance !== undefined && balance < parsed.value;
+  // Pay only on a known balance and allowance: until both read, the button stays off.
+  const loaded = reading && !!wallet.data && wallet.data.every((r) => r.status === "success");
+  const readFailed = reading && !loaded && (wallet.isError || (!!wallet.data && !wallet.isFetching));
+  const checking = reading && !loaded && !readFailed;
+  const [allowance, balance] = loaded ? wallet.data.map((r) => r.result) : [];
+  const lockOnly = loaded && nextFundStep(allowance, parsed.value) === "lock";
+  const short = loaded ? needUsdc(balance, parsed.value) : null;
   const passkey = connector?.id === "circlePasskey";
   const price = parsed.ok ? ` · $${formatUsdc(parsed.value)}` : "";
 
-  const blocked = !freelancer.ok || !parsed.ok || short || !due || pastDue || lateDue || termsBytes < 1 || termsBytes > TERMS_MAX_BYTES;
+  const blocked = !freelancer.ok || !parsed.ok || !loaded || !!short || !due || pastDue || lateDue || termsBytes < 1 || termsBytes > TERMS_MAX_BYTES;
 
   async function pay() {
     setError(null);
@@ -149,31 +159,38 @@ function HireForm({ hire, onChange }) {
       ) : (
         <label className="block">
           <span className="text-sm text-muted">Freelancer&apos;s wallet address</span>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false}
+          <input value={typed} onChange={(e) => edit(setTyped)(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false}
             aria-invalid={!!showFreelancerError} className={`${FIELD} font-mono text-sm`} />
         </label>
       )}
       {showFreelancerError && <p className="mt-2 text-sm text-danger" role="alert">{freelancer.error}</p>}
       <div className="mt-4">
-        <AmountField value={amount} onChange={setAmount} />
+        <AmountField value={amount} onChange={edit(setAmount)} />
       </div>
       <p className="mt-4 text-sm text-warn">This is stored on Arc and is public.</p>
       <label className="mt-2 block">
         <span className="text-sm text-muted">Work to be done</span>
-        <textarea value={terms} onChange={(e) => setTerms(e.target.value)} rows={3} placeholder="Logo design, 2 rounds of changes"
+        <textarea value={terms} onChange={(e) => edit(setTerms)(e.target.value)} rows={3} placeholder="Logo design, 2 rounds of changes"
           className="mt-2 w-full rounded-2xl border border-line bg-field px-4 py-3 text-fg outline-none focus:border-accent" />
       </label>
       <TermsCount bytes={termsBytes} />
       <label className="mt-4 block">
         <span className="text-sm text-muted">Due date (work must be sent by)</span>
-        <input type="date" min={today} max={maxDue} required value={due} aria-invalid={pastDue || lateDue} onChange={(e) => setDue(e.target.value)} className={FIELD} />
+        <input type="date" min={today} max={maxDue} required value={due} aria-invalid={pastDue || lateDue} onChange={(e) => edit(setDue)(e.target.value)} className={FIELD} />
         {pastDue && <span className="mt-2 block text-sm text-danger">Due date can&apos;t be in the past. Pick today or later.</span>}
         {lateDue && <span className="mt-2 block text-sm text-danger">Due date can be at most 364 days from today.</span>}
       </label>
       <div className="mt-4 space-y-2 text-sm">
-        {short && <p className="text-danger" role="alert">You need ${formatUsdc(parsed.value)} USDC. You have ${formatUsdc(balance)} on Arc.</p>}
+        {checking && <p className="text-subtle">Checking your balance…</p>}
+        {readFailed && (
+          <p className="text-danger" role="alert">
+            Couldn&apos;t check your balance.{" "}
+            <button type="button" onClick={() => wallet.refetch()} className="font-semibold underline">Try again.</button>
+          </p>
+        )}
+        {short && <p className="text-danger" role="alert">{short}</p>}
         {lockOnly && <p className="text-subtle">USDC is already approved. One more step locks it.</p>}
-        {!lockOnly && !passkey && allowance !== undefined && <p className="text-subtle">Two signatures: approve USDC, then lock it.</p>}
+        {loaded && !lockOnly && !passkey && <p className="text-subtle">Two signatures: approve USDC, then lock it.</p>}
       </div>
       <Button className="mt-3 w-full" disabled={blocked} loading={busy} onClick={pay}>
         <ShieldCheck size={18} /> {lockOnly ? "Lock USDC" : "Pay into escrow"}{price}
