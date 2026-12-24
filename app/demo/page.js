@@ -59,6 +59,14 @@ export default function DemoPage() {
         </ol>
       </section>
 
+      <section>
+        <h2 className="text-lg font-semibold">Escrow invoice</h2>
+        <Card className="mt-3">
+          <p className="text-sm text-muted">Needs two wallets on Arc Testnet. The freelancer creates an invoice with Hold payment in escrow. The client pays into escrow, the freelancer sends work, the client raises a problem and asks the AI for a fair split. When both agree, it pays out.</p>
+          <p className="mt-2 text-sm text-muted">No agreement? The arbiter settles it from <Link href="/escrow/admin" className="text-accent underline-offset-4 hover:underline">the arbiter screen</Link> (arbiter wallet only).</p>
+        </Card>
+      </section>
+
       <p className="text-sm text-subtle">
         No microphone? Every request also has a QR code and a link. <Link href="/app" className="text-accent underline-offset-4 hover:underline">Open the app</Link>
       </p>

@@ -35,6 +35,20 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 
 **Close (15 s).** Today card on phone A: "Today: $3 from 2 payments" → **Export CSV**. "Freelancers, shops, friends: one app."
 
+## Extra: escrow invoice (90 s, if there's time)
+
+Phone A is the freelancer, the laptop is the client.
+
+1. Phone A → Request → **Invoice** → turn on **Hold payment in escrow** → `$1`, "Logo design", due date → create, and
+   send the link to the laptop.
+2. Laptop: **Pay into escrow** (approve, then lock). Say: "The money is locked on Arc. Neither side has it."
+3. Phone A: **Open escrow page** → **Send work** → paste a link.
+4. Laptop: **Raise a problem** → "Only one version of the logo" → **Ask AI for a fair split** → **Agree to this split**.
+5. Phone A: **Agree to …%** → confirm. Both get their share. Say: "The AI only suggests. It moves no money."
+
+If the two sides don't agree, the arbiter settles it at `/escrow/admin` (connect the arbiter wallet, pick the split,
+write a reason).
+
 ## Rehearsal checklist (12-29 and 12-30)
 
 - [ ] Gateway balance on Base Sepolia (payer wallet) **≥ 20 USDC**
@@ -46,6 +60,7 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 - [ ] Network toggle on **Testnet** on every device
 - [ ] Theme picked per device (dark reads best on a projector; light in a bright room)
 - [ ] Phone A profile set (photo + "Anuj Studio"); a test chirp shows the name on the payer phone
+- [ ] Escrow: client wallet holds **≥ 2 USDC** on Arc Testnet, freelancer wallet has gas, AI suggestion answers once
 - [ ] Hotspot as backup internet
 - [ ] Production URL loads on all devices; hard-refresh after the last deploy
 

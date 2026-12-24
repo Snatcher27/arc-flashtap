@@ -22,12 +22,44 @@ or the receiver has no way to prove a payment arrived.
 | Payers on any chain | **Circle Gateway**: one USDC balance across Base, Avalanche and Arc. Pay from any of them; it arrives on Arc in seconds. |
 | People new to crypto | **Passkey wallet** (Circle Modular Wallets): create a wallet with a fingerprint or face, no seed phrase, gas sponsored on Arc Testnet. |
 | Freelancers | **Invoices** as links (name, what for, due date), a **My invoices** list that turns Paid from on-chain events, and **verified receipts** anyone can check. |
+| Remote work | **[Escrow invoices](#escrow-invoices)**: the client's USDC is locked in a contract on Arc until the work is accepted. Arc Testnet only. |
 | Shops | **Merchant mode** with a live Paid screen, a **Today** summary and **CSV export**. |
 | Friends | **Split bill**: one request per person, shares turn green as each friend pays. |
 | Topping up | **Circle Bridge Kit**: move USDC from Ethereum to Arc in a couple of taps. |
 | Being recognised | **Profile**: set a photo and a name from the wallet menu. The name travels in your request links, QR codes and sound chirps (first 16 bytes) so payers see who they pay; the photo stays on your phone. Without a profile, payers see a colour pattern made from your address. |
 
 Works on **Arc Testnet and Arc Mainnet** (passkey wallets are Testnet only for now).
+
+## Escrow invoices
+
+In **Request → Invoice**, turn on **Hold payment in escrow**. The freelancer writes the amount, brief and due date
+on Arc; the client opens the link and locks the USDC from a browser or passkey wallet on Arc. Both sides then follow
+the deal on one screen (`/escrow`).
+
+**Arc Testnet only.** Mainnet stays off until the contract has had an outside review.
+
+Contract: [`0x990920169dfe938385d190f0a4e81838f822763e`](https://explorer.testnet.arc.io/address/0x990920169dfe938385d190f0a4e81838f822763e)
+(`contracts/src/FlashTapEscrow.sol`). Its owner and arbiter is the FlashTap owner's wallet.
+
+| When | Rule |
+| --- | --- |
+| Not yet paid | Anyone but the freelancer can pay it, until the due date; the payer becomes the client. The freelancer can cancel it. |
+| Paid into escrow | The freelancer sends the work (a link or text) by the due date. |
+| Any time before it is settled | The client can release the payment. The freelancer can refund the client. |
+| Due date passed, no work sent | Anyone can refund the client. |
+| Work sent | The client has 3 days to release or raise a problem. Only the client can raise one. |
+| 3 days passed, no problem raised | The freelancer can claim the payment. |
+| Problem raised | Both sides agree a split, or the arbiter rules. |
+| 14 days after a problem, still unsettled | Anyone can split it 50/50. |
+
+The money only ever goes to the deal's client and freelancer. The owner can change the arbiter but can never move
+funds.
+
+With a problem raised, either side can ask Anthropic's Claude for a suggested split. It only suggests and never moves
+money: a side still has to propose it on-chain, and the other has to agree. The arbiter settles deals from
+`/escrow/admin`.
+
+The contract is based on HeldbyEscrow (github.com/anshxft/heldby, MIT) by our team.
 
 ## Circle and Arc products, and where they live
 
@@ -82,18 +114,24 @@ Everything runs in the browser. A payment counts only when it is on Arc:
 
 ## Privacy
 
-FlashTap has no accounts, no cookies and no analytics. Settings, requests, invoices and your profile are stored on
-your phone. Only the profile name leaves the phone, inside the links you share. The one server piece is a public
-payment counter: after a payment, the app sends its transaction hash and whether it started from a sound, QR code or
-link; the server reads that transaction on Arc and counts it on [/stats](https://arc-flashtap.vercel.app/stats) only if
-it is a FlashTap-tagged USDC transfer or a Circle Gateway mint. It is stored in Upstash Redis (`KV_REST_API_URL`,
-`KV_REST_API_TOKEN`, set by Vercel's Upstash integration); without them the page says so and payments still work.
-When an escrow has a problem raised, either side can press "Ask AI for a fair split": the server reads the deal from
-the contract, fetches the work link if there is one (https only, public hosts only, size and time capped) and sends the
-brief, the work and the reason, all already public on Arc, to Anthropic's Claude for a suggested split. The suggestion
-is only shown on screen; the server has no wallet key and never sends it on-chain. If the work link can't be read, the
-suggestion goes ahead without it. With Upstash set up, calls are limited to 5 per deal per hour and 50 per network per
-UTC day. Without Upstash there is no cap on the API key's use.
+FlashTap has no accounts, no cookies and no analytics. Settings, requests, plain invoices and your profile are stored
+on your phone. The profile name leaves the phone inside the links you share, and the photo never does. An escrow
+invoice's brief, work and problem reason are stored on Arc and are public.
+
+The server has two jobs:
+
+- **Public payment counter.** After a payment, the app sends its transaction hash and whether it started from a sound,
+  QR code or link; the server reads that transaction on Arc and counts it on
+  [/stats](https://arc-flashtap.vercel.app/stats) only if it is a FlashTap-tagged USDC transfer, a Circle Gateway mint
+  or an escrow payout to the freelancer. It is stored in Upstash Redis (`KV_REST_API_URL`, `KV_REST_API_TOKEN`, set by
+  Vercel's Upstash integration); without them the page says so and payments still work.
+- **AI split suggestion.** When an escrow has a problem raised, either side can press "Ask AI for a fair split": the
+  server reads the deal from the contract, fetches the work link if there is one (https only, public hosts only, size
+  and time capped) and sends the brief, the work (with the linked page's text) and the reason to Anthropic's Claude.
+  The suggestion is only shown on screen; the server has no wallet key and never sends it on-chain. If the work link
+  can't be read, the suggestion goes ahead without it. With Upstash set up, calls are limited to 5 per deal per hour
+  and 50 per network per UTC day. Without Upstash there is no cap on the API key's use.
+
 The full page is at [/privacy](https://arc-flashtap.vercel.app/privacy).
 
 ## Run it locally
@@ -113,11 +151,12 @@ npm run dev
 Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 
 Contracts: `cd contracts && forge test` (Foundry; forge-std and OpenZeppelin are vendored in `contracts/lib`).
-`FlashTapEscrow.sol` is based on HeldbyEscrow (github.com/anshxft/heldby, MIT).
 
 ## Known limits
 
 - Passkey wallets: Arc Testnet only; they pay directly on Arc (no Gateway pay or Bridge yet).
+- Escrow: Arc Testnet only, not yet reviewed from outside. Paid from USDC already on Arc (no Gateway), link and QR
+  only (no chirp), no milestones or part payments.
 - Lose the passkey, lose the wallet. Keep small amounts.
 - Passkey gas is sponsored by Circle's paymaster. If Circle refuses ("sponsorship is not enabled", seen on Arc Testnet
   with the default policy active), the payment is retried once unsponsored and the wallet pays about $0.01 in USDC.
