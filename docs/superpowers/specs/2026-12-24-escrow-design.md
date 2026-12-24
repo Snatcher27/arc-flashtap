@@ -1,5 +1,7 @@
 # FlashTap escrow invoices: design
 
+> Plan: `docs/superpowers/plans/2026-12-24-escrow.md`
+
 Owner-approved choices are marked **(owner)**. Choices Claude made are marked **(call)** and can be changed.
 
 ## Intent
