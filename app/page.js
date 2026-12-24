@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Briefcase, Check, CircleAlert, Clock3, CreditCard, ExternalLink, Laptop, ShieldCheck, Store, Users, Volume2 } from "lucide-react";
 import { Suspense } from "react";
-import SoundWaves from "@/components/landing/SoundWaves";
+import Hero3D from "@/components/landing/Hero3D";
 import LiveStats from "@/components/landing/LiveStats";
 import CardStack from "@/components/landing/CardStack";
 import { APP_HOME } from "@/lib/routes";
@@ -144,9 +144,9 @@ export default function Landing() {
                 </Link>
               </div>
             </div>
-            {/* HERO_SLOT: the hero's right column. Task 6 swaps SoundWaves for the 3D scene. */}
+            {/* HERO_SLOT: the hero's right column: Blender still, then the three.js scene. */}
             <div className="flex min-h-72 items-center justify-center">
-              <SoundWaves />
+              <Hero3D />
             </div>
           </div>
 
