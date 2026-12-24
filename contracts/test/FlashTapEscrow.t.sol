@@ -34,9 +34,14 @@ contract FlashTapEscrowTest is Test {
     string constant WORK = "github.com/rahul/logo-kit/pull/7";
     uint40 due;
 
-    event InvoiceCreated(uint256 indexed id, address indexed freelancer, uint256 amount, uint256 dueDate, string terms);
-    event Cancelled(uint256 indexed id);
-    event Funded(uint256 indexed id, address indexed client, uint256 amount);
+    event DealCreated(
+        uint256 indexed id,
+        address indexed client,
+        address indexed freelancer,
+        uint256 amount,
+        uint256 dueDate,
+        string terms
+    );
     event WorkSubmitted(uint256 indexed id, string work);
     event Released(uint256 indexed id, uint256 amount, bool claimed);
     event Refunded(uint256 indexed id, uint256 amount);
@@ -58,8 +63,8 @@ contract FlashTapEscrowTest is Test {
         usdc.approve(address(escrow), type(uint256).max);
         vm.prank(stranger);
         usdc.approve(address(escrow), type(uint256).max);
-        // the freelancer can fund nothing of their own, but give them a balance so a failed
-        // self-fund can't be blamed on a missing allowance
+        // the freelancer can't hire themselves, but give them a balance so a failed
+        // self-hire can't be blamed on a missing allowance
         usdc.mint(freelancer, START);
         vm.prank(freelancer);
         usdc.approve(address(escrow), type(uint256).max);
@@ -67,19 +72,14 @@ contract FlashTapEscrowTest is Test {
 
     // ---------------------------------------------------------------- helpers
 
-    function _create() internal returns (uint256) {
-        vm.prank(freelancer);
-        return escrow.createInvoice(AMOUNT, due, TERMS);
-    }
-
-    function _fund(uint256 id) internal {
+    /// the client (who approved the escrow in setUp) creates a deal with the freelancer and pays for it
+    function _createDeal(uint96 amount, uint40 dueDate) internal returns (uint256) {
         vm.prank(client);
-        escrow.fund(id);
+        return escrow.createDeal(freelancer, amount, dueDate, TERMS);
     }
 
-    function _funded() internal returns (uint256 id) {
-        id = _create();
-        _fund(id);
+    function _funded() internal returns (uint256) {
+        return _createDeal(AMOUNT, due);
     }
 
     function _submitted() internal returns (uint256 id) {
@@ -122,178 +122,105 @@ contract FlashTapEscrowTest is Test {
 
     // ---------------------------------------------------------------- create
 
-    function test_createInvoice_storesTerms() public {
-        vm.expectEmit(true, true, false, true, address(escrow));
-        emit InvoiceCreated(1, freelancer, AMOUNT, due, TERMS);
-        uint256 id = _create();
+    function test_createDeal_locksFundsAndStartsFunded() public {
+        vm.expectEmit(true, true, true, true, address(escrow));
+        emit DealCreated(1, client, freelancer, AMOUNT, due, TERMS);
+        uint256 id = _funded();
         assertEq(id, 1);
         assertEq(escrow.dealCount(), 1);
 
         (FlashTapEscrow.Deal memory d, FlashTapEscrow.Notes memory n, uint16 cp, uint16 fp) = escrow.getDeal(id);
         assertEq(d.freelancer, freelancer);
-        assertEq(d.client, address(0));
+        assertEq(d.client, client);
         assertEq(d.amount, AMOUNT);
         assertEq(d.dueDate, due);
         assertEq(d.submittedAt, 0);
         assertEq(d.disputedAt, 0);
         assertEq(d.freelancerBps, 0);
-        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Open));
+        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Funded));
         assertEq(n.terms, TERMS);
         assertEq(n.work, "");
         assertEq(n.reason, "");
         assertEq(n.verdict, "");
         assertEq(cp, 0);
         assertEq(fp, 0);
-        // creating moves no money
-        assertEq(usdc.balanceOf(address(escrow)), 0);
 
-        vm.prank(freelancer);
-        assertEq(escrow.createInvoice(AMOUNT, due, TERMS), 2);
-    }
-
-    function test_createInvoice_acceptsBounds() public {
-        vm.startPrank(freelancer);
-        escrow.createInvoice(1, uint40(block.timestamp + 1), "x");
-        escrow.createInvoice(AMOUNT, uint40(block.timestamp + 365 days), string(new bytes(280)));
-        vm.stopPrank();
-        assertEq(escrow.dealCount(), 2);
-    }
-
-    function test_createInvoice_rejects() public {
-        vm.startPrank(freelancer);
-        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
-        escrow.createInvoice(0, due, TERMS);
-        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
-        escrow.createInvoice(AMOUNT, uint40(block.timestamp), TERMS);
-        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
-        escrow.createInvoice(AMOUNT, uint40(block.timestamp - 1), TERMS);
-        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
-        escrow.createInvoice(AMOUNT, uint40(block.timestamp + 365 days + 1), TERMS);
-        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
-        escrow.createInvoice(AMOUNT, due, "");
-        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
-        escrow.createInvoice(AMOUNT, due, string(new bytes(281)));
-        vm.stopPrank();
-        assertEq(escrow.dealCount(), 0);
-    }
-
-    // ---------------------------------------------------------------- cancel
-
-    function test_cancel_onlyFreelancer_onlyOpen() public {
-        uint256 id = _create();
-        vm.prank(stranger);
-        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
-        escrow.cancel(id);
-        vm.prank(client);
-        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
-        escrow.cancel(id);
-
-        vm.expectEmit(true, false, false, false, address(escrow));
-        emit Cancelled(id);
-        vm.prank(freelancer);
-        escrow.cancel(id);
-        _assertStatus(id, FlashTapEscrow.Status.Cancelled);
-
-        uint256 funded = _funded();
-        vm.prank(freelancer);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.cancel(funded);
-        _assertStatus(funded, FlashTapEscrow.Status.Funded);
-
-        // no such invoice
-        vm.prank(freelancer);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.cancel(99);
-    }
-
-    // ---------------------------------------------------------------- fund
-
-    function test_fund_locksExactAmount_setsClient() public {
-        uint256 id = _create();
-        vm.expectEmit(true, true, false, true, address(escrow));
-        emit Funded(id, client, AMOUNT);
-        _fund(id);
-        FlashTapEscrow.Deal memory d = _deal(id);
-        assertEq(d.client, client);
-        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Funded));
+        // exactly `amount` is locked, from the caller
         assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
         assertEq(usdc.balanceOf(client), START - AMOUNT);
+        assertEq(usdc.balanceOf(freelancer), START);
         // the allowance was unlimited, yet only `amount` was pulled
         assertEq(usdc.allowance(client, address(escrow)), type(uint256).max);
+
+        // both sides see it
+        uint256[] memory c = escrow.dealsOf(client);
+        assertEq(c.length, 1);
+        assertEq(c[0], id);
+        uint256[] memory f = escrow.dealsOf(freelancer);
+        assertEq(f.length, 1);
+        assertEq(f[0], id);
+
+        assertEq(_funded(), 2);
+        assertEq(usdc.balanceOf(address(escrow)), 2 * uint256(AMOUNT));
     }
 
-    function test_fund_atDueDate_works() public {
-        uint256 id = _create();
-        vm.warp(due);
-        _fund(id);
-        _assertStatus(id, FlashTapEscrow.Status.Funded);
+    function test_createDeal_acceptsBounds() public {
+        vm.startPrank(client);
+        escrow.createDeal(freelancer, 1, uint40(block.timestamp + 1), "x");
+        escrow.createDeal(freelancer, AMOUNT, uint40(block.timestamp + 365 days), string(new bytes(280)));
+        vm.stopPrank();
+        assertEq(escrow.dealCount(), 2);
+        assertEq(usdc.balanceOf(address(escrow)), uint256(AMOUNT) + 1);
     }
 
-    function test_fund_withoutAllowance_reverts() public {
-        uint256 id = _create();
+    function test_createDeal_revertsOnBadParams() public {
+        vm.startPrank(client);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(address(0), AMOUNT, due, TERMS);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(client, AMOUNT, due, TERMS);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(freelancer, 0, due, TERMS);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(freelancer, AMOUNT, uint40(block.timestamp), TERMS);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(freelancer, AMOUNT, uint40(block.timestamp - 1), TERMS);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(freelancer, AMOUNT, uint40(block.timestamp + 365 days + 1), TERMS);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(freelancer, AMOUNT, due, "");
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.createDeal(freelancer, AMOUNT, due, string(new bytes(281)));
+        vm.stopPrank();
+        assertEq(escrow.dealCount(), 0);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+        assertEq(usdc.balanceOf(client), START);
+        assertEq(escrow.dealsOf(client).length, 0);
+        assertEq(escrow.dealsOf(freelancer).length, 0);
+    }
+
+    function test_createDeal_revertsWithoutAllowance() public {
         address payer = makeAddr("payer");
         usdc.mint(payer, START);
         vm.prank(payer);
         vm.expectRevert(
             abi.encodeWithSelector(IERC20Errors.ERC20InsufficientAllowance.selector, address(escrow), 0, AMOUNT)
         );
-        escrow.fund(id);
-        _assertStatus(id, FlashTapEscrow.Status.Open);
-        assertEq(_deal(id).client, address(0));
-    }
-
-    function test_fund_rejects() public {
-        uint256 id = _create();
-        // the freelancer funds their own invoice
-        vm.prank(freelancer);
-        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
-        escrow.fund(id);
-
-        // a second fund
-        _fund(id);
-        vm.prank(stranger);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.fund(id);
-        vm.prank(client);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.fund(id);
-        assertEq(_deal(id).client, client);
-        assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
-
-        // a fund after the due date
-        uint256 late = _create();
-        vm.warp(due + 1);
-        vm.prank(client);
-        vm.expectRevert(FlashTapEscrow.TooLate.selector);
-        escrow.fund(late);
-        _assertStatus(late, FlashTapEscrow.Status.Open);
-
-        // a fund after cancel
-        uint256 cancelled = _freshOpen();
-        vm.prank(freelancer);
-        escrow.cancel(cancelled);
-        vm.prank(client);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.fund(cancelled);
-
-        // no such invoice
-        vm.prank(client);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.fund(99);
-
-        assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
-        assertEq(usdc.balanceOf(client), START - AMOUNT);
-        assertEq(usdc.balanceOf(freelancer), START);
+        escrow.createDeal(freelancer, AMOUNT, due, TERMS);
+        assertEq(escrow.dealCount(), 0);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+        assertEq(usdc.balanceOf(payer), START);
+        assertEq(escrow.dealsOf(payer).length, 0);
+        assertEq(escrow.dealsOf(freelancer).length, 0);
     }
 
     // ---------------------------------------------------------------- submit
 
     function test_submitWork_rules() public {
-        // not Funded (still Open)
-        uint256 open = _create();
+        // no such deal
         vm.prank(freelancer);
         vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.submitWork(open, WORK);
+        escrow.submitWork(99, WORK);
 
         uint256 id = _funded();
         // not the freelancer
@@ -334,10 +261,8 @@ contract FlashTapEscrowTest is Test {
     }
 
     /// a funded deal whose due date is 7 days from the current block
-    function _freshFunded() internal returns (uint256 id) {
-        vm.prank(freelancer);
-        id = escrow.createInvoice(AMOUNT, uint40(block.timestamp + 7 days), TERMS);
-        _fund(id);
+    function _freshFunded() internal returns (uint256) {
+        return _createDeal(AMOUNT, uint40(block.timestamp + 7 days));
     }
 
     // ---------------------------------------------------------------- release
@@ -375,11 +300,10 @@ contract FlashTapEscrowTest is Test {
         assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
     }
 
-    function test_release_open_reverts() public {
-        uint256 id = _create();
+    function test_release_noSuchDeal_reverts() public {
         vm.prank(client);
         vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.release(id);
+        escrow.release(99);
     }
 
     // ---------------------------------------------------------------- claim
@@ -457,16 +381,10 @@ contract FlashTapEscrowTest is Test {
         assertEq(usdc.balanceOf(freelancer), START);
         assertEq(usdc.balanceOf(address(escrow)), 0);
 
-        // not Open: there is nothing to refund
-        uint256 open = _freshOpen();
+        // no such deal: there is nothing to refund
         vm.prank(freelancer);
         vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.refund(open);
-    }
-
-    function _freshOpen() internal returns (uint256 id) {
-        vm.prank(freelancer);
-        id = escrow.createInvoice(AMOUNT, uint40(block.timestamp + 7 days), TERMS);
+        escrow.refund(99);
     }
 
     function test_refund_byStranger_onlyAfterDue_andOnlyFunded() public {
@@ -512,25 +430,26 @@ contract FlashTapEscrowTest is Test {
     // ---------------------------------------------------------------- reads
 
     function test_dealsOf_listsBothSides() public {
-        uint256 a = _create(); // stays Open
-        uint256 b = _funded(); // client funds
-        uint256 c = _create();
-        vm.prank(stranger); // anyone except the freelancer may fund
-        escrow.fund(c);
+        uint256 a = _funded(); // client hires freelancer
+        vm.prank(stranger); // another client hires the same freelancer
+        uint256 b = escrow.createDeal(freelancer, AMOUNT, due, TERMS);
+        vm.prank(client); // the client hires the stranger
+        uint256 c = escrow.createDeal(stranger, AMOUNT, due, TERMS);
 
         uint256[] memory f = escrow.dealsOf(freelancer);
-        assertEq(f.length, 3);
+        assertEq(f.length, 2);
         assertEq(f[0], a);
         assertEq(f[1], b);
-        assertEq(f[2], c);
 
         uint256[] memory cl = escrow.dealsOf(client);
-        assertEq(cl.length, 1);
-        assertEq(cl[0], b);
+        assertEq(cl.length, 2);
+        assertEq(cl[0], a);
+        assertEq(cl[1], c);
 
         uint256[] memory s = escrow.dealsOf(stranger);
-        assertEq(s.length, 1);
-        assertEq(s[0], c);
+        assertEq(s.length, 2);
+        assertEq(s[0], b);
+        assertEq(s[1], c);
 
         assertEq(escrow.dealsOf(arbiter).length, 0);
     }
@@ -546,10 +465,6 @@ contract FlashTapEscrowTest is Test {
         vm.prank(freelancer);
         escrow.refund(refunded);
 
-        uint256 cancelled = _create();
-        vm.prank(freelancer);
-        escrow.cancel(cancelled);
-
         uint256 split = _disputed();
         vm.prank(arbiter);
         escrow.resolve(split, 5000, VERDICT);
@@ -558,7 +473,7 @@ contract FlashTapEscrowTest is Test {
         uint256 clientBalance = usdc.balanceOf(client);
         uint256 freelancerBalance = usdc.balanceOf(freelancer);
 
-        uint256[4] memory ids = [released, refunded, cancelled, split];
+        uint256[3] memory ids = [released, refunded, split];
         for (uint256 i; i < ids.length; i++) {
             _expectAllWrongStatus(ids[i]);
         }
@@ -571,7 +486,6 @@ contract FlashTapEscrowTest is Test {
 
         _assertStatus(released, FlashTapEscrow.Status.Released);
         _assertStatus(refunded, FlashTapEscrow.Status.Refunded);
-        _assertStatus(cancelled, FlashTapEscrow.Status.Cancelled);
         _assertStatus(split, FlashTapEscrow.Status.Split);
         assertEq(usdc.balanceOf(address(escrow)), escrowBalance);
         assertEq(usdc.balanceOf(client), clientBalance);
@@ -579,17 +493,6 @@ contract FlashTapEscrowTest is Test {
     }
 
     function _expectAllWrongStatus(uint256 id) internal {
-        vm.prank(freelancer);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.cancel(id);
-
-        vm.prank(client);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.fund(id);
-        vm.prank(stranger);
-        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
-        escrow.fund(id);
-
         vm.prank(freelancer);
         vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
         escrow.submitWork(id, WORK);
@@ -875,9 +778,7 @@ contract FlashTapEscrowTest is Test {
     function testFuzz_proposeSplit_match(uint96 amount, uint16 bps) public {
         amount = uint96(bound(amount, 1, START));
         bps = uint16(bound(bps, 0, 10_000));
-        vm.prank(freelancer);
-        uint256 id = escrow.createInvoice(amount, due, TERMS);
-        _fund(id);
+        uint256 id = _createDeal(amount, due);
         vm.prank(freelancer);
         escrow.submitWork(id, WORK);
         _dispute(id);
@@ -942,9 +843,7 @@ contract FlashTapEscrowTest is Test {
         assertEq(usdc.balanceOf(address(escrow)), 0);
 
         // 3333 on an amount that doesn't divide: the freelancer's share rounds down, the client gets the rest
-        vm.prank(freelancer);
-        uint256 odd = escrow.createInvoice(7, due, TERMS);
-        _fund(odd);
+        uint256 odd = _createDeal(7, due);
         vm.prank(freelancer);
         escrow.submitWork(odd, WORK);
         _dispute(odd);
@@ -1090,9 +989,7 @@ contract FlashTapEscrowTest is Test {
     /// Funded then released or refunded: every cent ends with the client or the freelancer.
     function testFuzz_fundThenSettle_conservesFunds(uint96 amount, bool release_) public {
         amount = uint96(bound(amount, 1, START));
-        vm.prank(freelancer);
-        uint256 id = escrow.createInvoice(amount, due, TERMS);
-        _fund(id);
+        uint256 id = _createDeal(amount, due);
         assertEq(usdc.balanceOf(address(escrow)), amount);
         if (release_) {
             vm.prank(client);

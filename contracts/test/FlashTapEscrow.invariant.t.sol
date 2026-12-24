@@ -96,10 +96,8 @@ contract EscrowHandler is Test {
     /// A new deal, funded and submitted now: its review window is open.
     function _newSubmitted(uint256 seed) internal returns (uint256 id) {
         address f = freelancers[seed % 3];
-        vm.prank(f);
-        id = escrow.createInvoice(uint96(bound(seed >> 8, 1, 1_000_000e6)), uint40(block.timestamp + 1 days), "terms");
         vm.prank(clients[(seed >> 4) % 3]);
-        escrow.fund(id);
+        id = escrow.createDeal(f, uint96(bound(seed >> 8, 1, 1_000_000e6)), uint40(block.timestamp + 1 days), "terms");
         vm.prank(f);
         escrow.submitWork(id, "work");
     }
@@ -123,20 +121,13 @@ contract EscrowHandler is Test {
 
     // ---------------------------------------------------------------- actions
 
-    function create(uint256 fSeed, uint96 amount, uint256 dueIn) external {
+    function create(uint256 cSeed, uint256 fSeed, uint96 amount, uint256 dueIn) external {
         amount = uint96(bound(amount, 1, 1_000_000e6));
         dueIn = bound(dueIn, 1 hours, 30 days);
-        vm.prank(freelancers[fSeed % 3]);
+        vm.prank(clients[cSeed % 3]);
         // casting to 'uint40' is safe because the timestamp is far below 2^40 and dueIn <= 30 days
         // forge-lint: disable-next-line(unsafe-typecast)
-        escrow.createInvoice(amount, uint40(block.timestamp + dueIn), "terms");
-    }
-
-    function fund(uint256 idSeed, uint256 cSeed) external {
-        (uint256 id, FlashTapEscrow.Deal memory d, bool ok) = _find(idSeed, _bit(FlashTapEscrow.Status.Open));
-        if (!ok || block.timestamp > d.dueDate) return;
-        vm.prank(clients[cSeed % 3]);
-        escrow.fund(id);
+        escrow.createDeal(freelancers[fSeed % 3], amount, uint40(block.timestamp + dueIn), "terms");
     }
 
     function submit(uint256 idSeed) external {

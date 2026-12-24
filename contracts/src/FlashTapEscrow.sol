@@ -7,16 +7,17 @@ import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
-/// @title FlashTap escrow invoices
-/// @notice A freelancer writes the terms on-chain; anyone else funds the invoice and becomes its
-///         client. The money leaves only to the deal's client or freelancer: by release, claim,
-///         refund, a split both sides agree to, the arbiter's ruling, or a 50/50 fallback.
+/// @title FlashTap escrow deals
+/// @notice A client creates a deal with a freelancer and locks the USDC in the same call. The money
+///         leaves only to the deal's client or freelancer: by release, claim, refund, a split both
+///         sides agree to, the arbiter's ruling, or a 50/50 fallback.
 /// @dev Based on HeldbyEscrow v2 (github.com/anshxft/heldby, MIT). The owner can change the
 ///      arbiter but can never move funds. Everything the app shows is readable from state
 ///      (getDeal / dealsOf), so no log scanning is needed.
 contract FlashTapEscrow is Ownable2Step, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
+    /// @dev Open and Cancelled are no longer used; they stay so the numbering of the others is unchanged.
     enum Status {
         None,
         Open,
@@ -31,9 +32,9 @@ contract FlashTapEscrow is Ownable2Step, ReentrancyGuard {
 
     struct Deal {
         address freelancer;
-        address client; // zero until funded
+        address client; // the deal's creator, who paid for it
         uint96 amount; // USDC, 6 decimals
-        uint40 dueDate; // unix seconds; last moment to fund or submit
+        uint40 dueDate; // unix seconds; last moment to submit
         uint40 submittedAt; // starts the client's review window
         uint40 disputedAt;
         uint16 freelancerBps; // the freelancer's share once split
@@ -67,9 +68,14 @@ contract FlashTapEscrow is Ownable2Step, ReentrancyGuard {
     /// @dev A side's proposed freelancer share, stored as bps + 1 (0 = none).
     mapping(uint256 => mapping(address => uint16)) internal proposalOf;
 
-    event InvoiceCreated(uint256 indexed id, address indexed freelancer, uint256 amount, uint256 dueDate, string terms);
-    event Cancelled(uint256 indexed id);
-    event Funded(uint256 indexed id, address indexed client, uint256 amount);
+    event DealCreated(
+        uint256 indexed id,
+        address indexed client,
+        address indexed freelancer,
+        uint256 amount,
+        uint256 dueDate,
+        string terms
+    );
     event WorkSubmitted(uint256 indexed id, string work);
     event Released(uint256 indexed id, uint256 amount, bool claimed);
     event Refunded(uint256 indexed id, uint256 amount);
@@ -115,51 +121,35 @@ contract FlashTapEscrow is Ownable2Step, ReentrancyGuard {
         freelancerProposal = proposalOf[id][deal.freelancer];
     }
 
-    /// @notice Ids where `account` is the freelancer (added at create) or the client (added at fund), oldest first.
+    /// @notice Ids where `account` is the client or the freelancer (both added at create), oldest first.
     function dealsOf(address account) external view returns (uint256[] memory) {
         return dealIds[account];
     }
 
     // ---------------------------------------------------------------- writes
 
-    /// @notice Write an invoice; the caller is its freelancer. No money moves until someone funds it.
-    function createInvoice(uint96 amount, uint40 dueDate, string calldata terms) external returns (uint256 id) {
+    /// @notice Hire `freelancer` and lock exactly `amount` USDC; the caller is the client. Approve this contract first.
+    function createDeal(address freelancer, uint96 amount, uint40 dueDate, string calldata terms)
+        external
+        nonReentrant
+        returns (uint256 id)
+    {
         if (
-            amount == 0 || dueDate <= block.timestamp || dueDate > block.timestamp + MAX_DUE || bytes(terms).length == 0
-                || bytes(terms).length > MAX_TERMS
+            freelancer == address(0) || freelancer == msg.sender || amount == 0 || dueDate <= block.timestamp
+                || dueDate > block.timestamp + MAX_DUE || bytes(terms).length == 0 || bytes(terms).length > MAX_TERMS
         ) revert InvalidParams();
         id = ++dealCount;
         Deal storage d = deals[id];
-        d.freelancer = msg.sender;
+        d.freelancer = freelancer;
+        d.client = msg.sender;
         d.amount = amount;
         d.dueDate = dueDate;
-        d.status = Status.Open;
+        d.status = Status.Funded;
         notes[id].terms = terms;
         dealIds[msg.sender].push(id);
-        emit InvoiceCreated(id, msg.sender, amount, dueDate, terms);
-    }
-
-    /// @notice Freelancer withdraws an invoice nobody has funded.
-    function cancel(uint256 id) external {
-        Deal storage d = deals[id];
-        if (d.status != Status.Open) revert WrongStatus();
-        if (msg.sender != d.freelancer) revert NotAllowed();
-        d.status = Status.Cancelled;
-        emit Cancelled(id);
-    }
-
-    /// @notice Lock exactly `amount` USDC; the caller becomes the client. Approve this contract first.
-    function fund(uint256 id) external nonReentrant {
-        Deal storage d = deals[id];
-        if (d.status != Status.Open) revert WrongStatus();
-        if (msg.sender == d.freelancer) revert NotAllowed();
-        if (block.timestamp > d.dueDate) revert TooLate();
-        d.client = msg.sender;
-        d.status = Status.Funded;
-        dealIds[msg.sender].push(id);
-        uint256 amount = d.amount;
+        dealIds[freelancer].push(id);
         usdc.safeTransferFrom(msg.sender, address(this), amount);
-        emit Funded(id, msg.sender, amount);
+        emit DealCreated(id, msg.sender, freelancer, amount, dueDate, terms);
     }
 
     /// @notice Freelancer hands in the work (a link or text); starts the review window.
