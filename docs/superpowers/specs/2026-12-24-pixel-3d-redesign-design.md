@@ -96,3 +96,5 @@ a fast, plain payment flow.
 Exact cream/dark values and grid styling, font weights and sizes, animation timings and easing, model proportions,
 materials and lighting, card-stack content, which heading words get the highlight, the FAQ wording (facts only),
 the low-end device thresholds, and the laptop/phone layouts, all within the goals above.
+
+Plan: `docs/superpowers/plans/2026-12-24-pixel-3d-redesign.md`
