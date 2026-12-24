@@ -80,19 +80,29 @@ export default function HeroScene({ onReady, onFail }) {
     const timer = new Timer();
     timer.connect(document);
 
+    // Motion clock: stays at 0 until the model is in, so the first drawn frame is the still (not download time).
+    let t = 0;
+    let shown = false;
+
     const tick = (time) => {
       timer.update(time);
-      const t = timer.getElapsed();
       const delta = Math.min(timer.getDelta(), 0.1);
+      if (card) {
+        if (shown) t += delta;
+        shown = true;
+      }
       // Gentle idle float, plus a little drift with the page scroll (both 0 on the first frame at the top).
       const scroll = Math.min(window.scrollY, 900);
       root.position.y = Math.sin(t * 0.8) * 0.02 + scroll * 0.0004;
       root.rotation.x = scroll * 0.0003;
 
       // Card sways and leans toward the pointer; coins bob and twist in place (lib/heroMotion.js).
-      const k = 1 - Math.exp(-delta * 4);
-      aim.x += (pointer.x - aim.x) * k;
-      aim.y += (pointer.y - aim.y) * k;
+      // The pointer only takes over once the canvas is showing, so the swap frames match the still.
+      if (ready) {
+        const k = 1 - Math.exp(-delta * 4);
+        aim.x += (pointer.x - aim.x) * k;
+        aim.y += (pointer.y - aim.y) * k;
+      }
       if (card) {
         const pose = heroPose(t, aim);
         card.position.copy(pose.card.position);
