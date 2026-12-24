@@ -56,8 +56,9 @@ export function useEscrowSend(net) {
       }
       return hash;
     } catch (e) {
-      // A mined revert carries no reason: replay the call to get the contract's own.
-      if (e.message === "Transaction reverted") await check(last);
+      // A mined revert (browser wallet or passkey) carries no reason: replay the call to get the contract's own.
+      // If the replay passes, the original error stands and escrowError words it for the deal.
+      if (e.message === "Transaction reverted" || e.message === "Payment reverted") await check(last);
       throw e;
     }
   };

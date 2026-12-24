@@ -52,7 +52,7 @@ export default function EscrowActions({ net, id, deal, actions, role, freelancer
     fallback: "Split 50/50",
   };
   const QUESTION = {
-    cancel: "Cancel this invoice? Nobody will be able to pay it.",
+    cancel: "Cancel this invoice? Nobody will be able to pay it. This can't be undone.",
     release: `Release ${amount} to ${freelancerName}? This can't be undone.`,
     claim: `Claim ${amount}? This can't be undone.`,
     refund: role === "client" ? `Get your ${amount} back? This can't be undone.` : `Refund ${amount} to the client? This can't be undone.`,
