@@ -104,6 +104,9 @@ npm run dev
 
 Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 
+Contracts: `cd contracts && forge test` (Foundry; forge-std and OpenZeppelin are vendored in `contracts/lib`).
+`FlashTapEscrow.sol` is based on HeldbyEscrow (github.com/anshxft/heldby, MIT).
+
 ## Known limits
 
 - Passkey wallets: Arc Testnet only; they pay directly on Arc (no Gateway pay or Bridge yet).

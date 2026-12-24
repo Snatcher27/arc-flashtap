@@ -10,6 +10,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Foundry project with vendored libraries (forge-std, OpenZeppelin)
+    "contracts/**",
   ]),
 ]);
 
