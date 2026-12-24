@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Check, CircleAlert, Clock3, CreditCard, Ear, ExternalLink, Fingerprint, Globe2, Laptop, Layers, ShieldCheck, Store, Users, Volume2, Zap } from "lucide-react";
+import { Suspense } from "react";
 import SoundWaves from "@/components/landing/SoundWaves";
+import LiveStats from "@/components/landing/LiveStats";
 import { APP_HOME } from "@/lib/routes";
 import ThemeToggle from "@/components/ThemeToggle";
 import Logo from "@/components/ui/Logo";
@@ -79,6 +81,9 @@ function OpenApp({ className = "" }) {
   );
 }
 
+// The live payment line reads the counter on each visit.
+export const dynamic = "force-dynamic";
+
 export default function Landing() {
   return (
     <div className="min-h-screen overflow-x-hidden">
@@ -118,6 +123,7 @@ export default function Landing() {
               ))}
             </dl>
             <p className="mt-3 text-xs text-subtle">*Measured on Arc Testnet: a Circle Gateway payment from the pay tap to the USDC mint on Arc.</p>
+            <Suspense fallback={null}><LiveStats /></Suspense>
           </div>
           <SoundWaves />
         </section>
