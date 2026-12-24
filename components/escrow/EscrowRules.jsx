@@ -21,7 +21,7 @@ export default function EscrowRules({ due }) {
     <div className="mt-5 rounded-2xl border border-line bg-field/60 p-4 text-sm">
       <p className="font-semibold">The rules</p>
       <ul className="mt-2 space-y-1 text-muted">
-        <li>Money stays locked until the client releases it.</li>
+        <li>Money stays locked until the client releases it, or as the rules below say.</li>
         <li>No work by {due}: the client can take it back.</li>
         <li>Problem? Both agree a split, or FlashTap&apos;s arbiter decides within 14 days, else 50/50.</li>
       </ul>

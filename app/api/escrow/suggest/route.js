@@ -4,7 +4,7 @@ import { NETWORKS } from "@/lib/chains";
 import { normalizeDeal } from "@/lib/escrow";
 import { escrowAbi } from "@/lib/escrowAbi";
 import { safeFetchText } from "@/lib/safeFetch";
-import { askForSplit, buildPrompt, checkLimits, readWork } from "@/lib/suggest";
+import { askForSplit, buildPrompt, checkLimits, readWork, unavailableReason } from "@/lib/suggest";
 import { countHit, storeReady } from "@/lib/statsStore";
 
 // Work page (8 s at most) plus the model (100 s at most, see SUGGEST_TIMEOUT_MS), with room to spare.
@@ -17,7 +17,8 @@ const error = (message, status) => NextResponse.json({ error: message }, { statu
 // browser. The answer is only shown on screen: this server has no wallet key and sends nothing on-chain.
 export async function POST(request) {
   const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return error("The AI suggestion isn't available yet", 503);
+  const off = unavailableReason(apiKey, storeReady());
+  if (off) return error(off, 503);
   let body;
   try {
     body = await request.json();
@@ -39,16 +40,14 @@ export async function POST(request) {
   if (deal.status === "None") return error("No escrow with this number", 404);
   if (deal.status !== "Disputed") return error("A suggestion is only offered while a problem is open", 409);
 
-  // Per deal per hour and per network per day. Without the store there is no limit; the route still works.
-  if (storeReady()) {
-    let limited;
-    try {
-      limited = await checkLimits(net.id, id, countHit);
-    } catch {
-      return error("Couldn't check the suggestion limit. Try again.", 503);
-    }
-    if (limited) return error(limited, 429);
+  // Per deal per hour and per network per day.
+  let limited;
+  try {
+    limited = await checkLimits(net.id, id, countHit);
+  } catch {
+    return error("Couldn't check the suggestion limit. Try again.", 503);
   }
+  if (limited) return error(limited, 429);
 
   const { workText, notRead } = await readWork(deal.work, (url) => safeFetchText(url));
 

@@ -129,8 +129,8 @@ The server has two jobs:
   server reads the deal from the contract, fetches the work link if there is one (https only, public hosts only, size
   and time capped) and sends the brief, the work (with the linked page's text) and the reason to Anthropic's Claude.
   The suggestion is only shown on screen; the server has no wallet key and never sends it on-chain. If the work link
-  can't be read, the suggestion goes ahead without it. With Upstash set up, calls are limited to 5 per deal per hour
-  and 50 per network per UTC day. Without Upstash there is no cap on the API key's use.
+  can't be read, the suggestion goes ahead without it. AI suggestions need Upstash (they're off without it): calls are
+  limited to 5 per deal per hour and 50 per network per UTC day.
 
 The full page is at [/privacy](https://arc-flashtap.vercel.app/privacy).
 
