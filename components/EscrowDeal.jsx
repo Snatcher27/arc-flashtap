@@ -69,7 +69,7 @@ export default function EscrowDeal({ net, id, name }) {
   const canStillSend = chainNow !== null && escrowActions(deal, deal.freelancer, chainNow).includes("submit");
 
   return (
-    <Tilt max={3} innerClassName="ft-press-safe">
+    <Tilt max={1} innerClassName="ft-press-safe">
       <Card className="ft-pop">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm text-muted">Escrow deal #{id}</p>
