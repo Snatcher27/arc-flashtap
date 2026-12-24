@@ -11,7 +11,9 @@ import { useNetwork } from "@/lib/network";
 import { dueInPast, localDay } from "@/lib/invoice";
 import { TERMS_MAX_BYTES, dueDateToChain, escrowUrl, hireFromUrl, maxDueDay, needUsdc, nextFundStep, parseFreelancer } from "@/lib/escrow";
 import { escrowError } from "@/lib/escrowError";
+import { IDLE, setPending } from "@/lib/escrowPending";
 import { useCreateEscrow } from "@/hooks/useCreateEscrow";
+import { useEscrowPending } from "@/hooks/useEscrowPending";
 import { useEscrowDeals } from "@/hooks/useEscrowDeals";
 import { TermsCount } from "@/components/EscrowInvoiceFields";
 import HireLink from "@/components/escrow/HireLink";
@@ -35,7 +37,7 @@ function EscrowScreen() {
   const [hire, setHire] = useState(() => hireFromUrl(params)); // the freelancer from a hire link, or null
   const [mode, setMode] = useState("hire");
   // A payment in flight keeps its form: no tab change, and a network change doesn't unmount it mid-send.
-  const [busy, setBusy] = useState(false);
+  const { busy } = useEscrowPending();
 
   return (
     <div>
@@ -58,7 +60,7 @@ function EscrowScreen() {
             {!address ? (
               <Button className="w-full" onClick={openConnectModal}>Connect wallet to start</Button>
             ) : mode === "hire" ? (
-              <HireForm hire={hire} onChange={() => setHire(null)} busy={busy} setBusy={setBusy} />
+              <HireForm hire={hire} onChange={() => setHire(null)} />
             ) : (
               <HireLink address={address} />
             )}
@@ -70,7 +72,7 @@ function EscrowScreen() {
   );
 }
 
-function HireForm({ hire, onChange, busy, setBusy }) {
+function HireForm({ hire, onChange }) {
   const { address, connector } = useAccount();
   const { network } = useNetwork();
   const router = useRouter();
@@ -81,10 +83,11 @@ function HireForm({ hire, onChange, busy, setBusy }) {
   const [amount, setAmount] = useState("");
   const [terms, setTerms] = useState("");
   const [due, setDue] = useState("");
-  const [progress, setProgress] = useState(null);
-  const [error, setError] = useState(null);
+  // Lives outside the form, so it survives the form unmounting mid-payment.
+  const { busy, progress, error } = useEscrowPending();
+  const setError = (text) => setPending({ error: text });
   const edit = (set) => (value) => {
-    setError(null);
+    if (!busy) setError(null);
     set(value);
   };
 
@@ -119,10 +122,11 @@ function HireForm({ hire, onChange, busy, setBusy }) {
     setError(null);
     const dueDate = dueDateToChain(due);
     if (dayEnded(dueDate)) return setError("That day has already ended (UTC). Pick a later due date.");
-    setBusy(true);
+    setPending({ busy: true, error: null, progress: null });
     try {
-      const id = await createEscrow({ freelancer: freelancer.address, amount: parsed.value, dueDate, terms: terms.trim(), onProgress: setProgress });
+      const id = await createEscrow({ freelancer: freelancer.address, amount: parsed.value, dueDate, terms: terms.trim(), onProgress: (progress) => setPending({ progress }) });
       router.push(escrowUrl({ net: network.id, id, name: hire?.name ?? "" }));
+      setPending(IDLE);
       return;
     } catch (e) {
       const text = escrowError(e, "create");
@@ -130,8 +134,7 @@ function HireForm({ hire, onChange, busy, setBusy }) {
       escrowDeals.refresh();
       wallet.refetch();
     }
-    setBusy(false);
-    setProgress(null);
+    setPending({ busy: false, progress: null });
   }
 
   const steps =

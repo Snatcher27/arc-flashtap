@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useNetwork } from "@/lib/network";
+import { useEscrowPending } from "@/hooks/useEscrowPending";
 import Sheet from "./ui/Sheet";
 import Button from "./ui/Button";
 
@@ -8,11 +9,14 @@ export default function NetworkSwitch() {
   const { network, setNetwork } = useNetwork();
   const [confirming, setConfirming] = useState(false);
   const isMain = network.id === "mainnet";
+  // Not while an escrow payment is in flight: the switch would swap the screen out from under it.
+  const { busy } = useEscrowPending();
   return (
     <>
       <button
         onClick={() => (isMain ? setNetwork("testnet") : setConfirming(true))}
-        className={`min-h-9 rounded-full border px-3 text-xs font-semibold ${isMain ? "border-red-500 bg-red-500/15 text-danger" : "border-line text-muted"}`}
+        disabled={busy}
+        className={`min-h-9 disabled:opacity-50 rounded-full border px-3 text-xs font-semibold ${isMain ? "border-red-500 bg-red-500/15 text-danger" : "border-line text-muted"}`}
         aria-label={`Network: ${network.label}. Tap to switch.`}
       >
         {network.label}
