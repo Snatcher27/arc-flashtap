@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "escrow:export": "cd contracts && forge build && cd .. && node scripts/export-escrow.mjs"
+    "escrow:export": "cd contracts && forge build && cd .. && node scripts/export-escrow.mjs",
+    "3d:build": "sh scripts/3d/build.sh"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
