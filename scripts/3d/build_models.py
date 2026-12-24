@@ -266,9 +266,9 @@ def build_coin(mats):
     for side in (1, -1):
         z0 = h if side > 0 else -h - EMBOSS
         parts.append(new_object("rim", ring(COIN_R - 0.034, COIN_R - 0.016, 96, z0, EMBOSS), mats["Bolt"]))
-        # The mark's top bars stay bare metal on the coin; only the bolt is lime.
+        # Black F bars and a lime bolt, so the whole mark reads against the silver face.
         mz = h - 0.0005 if side > 0 else -h - EMBOSS + 0.0005
-        add_mark(parts, mats, 0.2, -0.004 * side, 0.0, mz, EMBOSS, mirror=side < 0, light="CoinBody")
+        add_mark(parts, mats, 0.2, -0.004 * side, 0.0, mz, EMBOSS, mirror=side < 0, light="Ink")
     return join("Coin", parts)
 
 
@@ -384,11 +384,13 @@ def main():
         export_animations=False,
     )
 
-    # Render-only second coin, lying further back.
+    # Render-only second coin, further back, face tipped up so it reflects the bright sky like the first coin.
     coin2 = coin.copy()
     bpy.context.scene.collection.objects.link(coin2)
     coin2.location = (0.42, 0.45, -0.22)
-    coin2.rotation_euler = Euler((math.radians(55), math.radians(-20), math.radians(-30)))
+    coin2.rotation_euler = Euler((math.radians(-55), math.radians(-20), math.radians(-30)))
+    # Where coin2's face reflects (up and behind, away from the card's reflection), so it reads silver too.
+    add_area("Coin2Light", (-0.94, 1.71, 0.97), (0.42, 0.45, -0.22), 55, 2.2)
 
     setup_render()
     bpy.ops.render.render(write_still=True)

@@ -161,14 +161,14 @@ The tap card and coin (`public/3d/flashtap.glb`, nodes `Card` and `Coin`) and th
 rebuild after changing the script:
 
 ```bash
-python3 -m venv .venv-bpy && .venv-bpy/bin/pip install bpy   # what we used: bpy 5.3 on Python 3.13
+python3 -m venv .venv-bpy && .venv-bpy/bin/pip install "bpy==5.3.*"   # bpy 5.3 wheels need Python 3.13
 BPY_PYTHON=.venv-bpy/bin/python npm run 3d:build
 # or, with the Blender app: BLENDER=/path/to/blender npm run 3d:build
 ```
 
 `scripts/3d/build.sh` uses `BLENDER` if set, then `BPY_PYTHON`, then `python3` if it can import `bpy`, then `blender`
 on the PATH. The still is an Eevee render, which needs OpenGL; on a headless Linux box install Mesa first
-(`apt-get install -y libegl1 libgl1-mesa-dri`). The glTF is exported with Draco off.
+(`apt-get install -y libegl1 libgl1-mesa-dri libgles2`). The glTF is exported with Draco off.
 
 ## Known limits
 
