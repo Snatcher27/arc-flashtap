@@ -60,9 +60,9 @@ export default function DemoPage() {
       </section>
 
       <section>
-        <h2 className="text-lg font-semibold">Escrow invoice</h2>
+        <h2 className="text-lg font-semibold">Escrow deal</h2>
         <Card className="mt-3">
-          <p className="text-sm text-muted">Needs two wallets on Arc Testnet. The freelancer creates an invoice in the Escrow tab. The client pays into escrow, the freelancer sends work, the client raises a problem and asks the AI for a fair split. When both agree, it pays out.</p>
+          <p className="text-sm text-muted">Needs two wallets on Arc Testnet. The freelancer sends their hire link from the Escrow tab (Get hired). The client opens it, writes the work to be done, sets the amount and due date, and pays into escrow in one step. The freelancer sends the work, the client raises a problem and asks the AI for a fair split. When both agree, it pays out.</p>
           <p className="mt-2 text-sm text-muted">No agreement? The arbiter settles it from <Link href="/escrow/admin" className="text-accent underline-offset-4 hover:underline">the arbiter screen</Link> (arbiter wallet only).</p>
         </Card>
       </section>

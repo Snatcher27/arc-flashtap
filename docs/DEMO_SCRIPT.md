@@ -35,14 +35,14 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 
 **Close (15 s).** Today card on phone A: "Today: $3 from 2 payments" → **Export CSV**. "Freelancers, shops, friends: one app."
 
-## Extra: escrow invoice (90 s, if there's time)
+## Extra: escrow deal (90 s, if there's time)
 
 Phone A is the freelancer, the laptop is the client.
 
-1. Phone A → **Escrow** → `$1`, "Logo design", due date → **Create escrow invoice**, and
-   send the link to the laptop.
-2. Laptop: **Pay into escrow** (approve, then lock). Say: "The money is locked on Arc. Neither side has it."
-3. Phone A: **Open escrow page** → **Send work** → paste a link.
+1. Phone A → **Escrow** → **Get hired** → send the hire link to the laptop.
+2. Laptop: open the link, fill in "Logo design", `$1` and the due date → **Pay into escrow** (approve, then lock) →
+   **Open deal**. Say: "The money is locked on Arc. Neither side has it."
+3. Phone A: **Escrow** → **Open** on the new deal → **Send work** → paste a link.
 4. Laptop: **Raise a problem** → "Only one version of the logo" → **Ask AI for a fair split** → **Agree to this split**.
 5. Phone A: **Agree to …%** → confirm. Both get their share. Say: "The AI only suggests. It moves no money."
 

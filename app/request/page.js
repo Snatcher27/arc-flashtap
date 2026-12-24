@@ -202,6 +202,7 @@ function HireForm({ hire, onChange }) {
         <span className="text-sm text-muted">Due date (work must be sent by)</span>
         <input type="date" min={today} max={maxDue} required value={due} aria-invalid={pastDue || lateDue} onChange={(e) => edit(setDue)(e.target.value)} className={FIELD} />
         {pastDue && <span className="mt-2 block text-sm text-danger">Due date can&apos;t be in the past. Pick today or later.</span>}
+        {due === today && <span className="mt-2 block text-sm text-subtle">Due today: the freelancer has until 23:59 UTC to send the work.</span>}
         {lateDue && <span className="mt-2 block text-sm text-danger">Due date can be at most 364 days from today.</span>}
       </label>
       <div className="mt-4 space-y-2 text-sm">

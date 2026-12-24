@@ -33,7 +33,7 @@ function EscrowList({ me }) {
           <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> {loading ? "Checking…" : "Check again"}
         </button>
       </div>
-      {error && <p role="alert" className="mt-2 text-sm text-danger">Couldn&apos;t load escrow invoices.</p>}
+      {error && <p role="alert" className="mt-2 text-sm text-danger">Couldn&apos;t load escrow deals.</p>}
       <ul className="mt-3 divide-y divide-line">
         {deals.map(({ id, deal }) => (
           <li key={id} className="flex items-center justify-between gap-3 py-3">

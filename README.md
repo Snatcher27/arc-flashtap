@@ -22,7 +22,7 @@ or the receiver has no way to prove a payment arrived.
 | Payers on any chain | **Circle Gateway**: one USDC balance across Base, Avalanche and Arc. Pay from any of them; it arrives on Arc in seconds. |
 | People new to crypto | **Passkey wallet** (Circle Modular Wallets): create a wallet with a fingerprint or face, no seed phrase, gas sponsored on Arc Testnet. |
 | Freelancers | **Invoices** as links (name, what for, due date), a **My invoices** list that turns Paid from on-chain events, and **verified receipts** anyone can check. |
-| Remote work | **[Escrow invoices](#escrow-invoices)**: the client's USDC is locked in a contract on Arc until the work is accepted. Arc Testnet only. |
+| Remote work | **[Escrow deals](#escrow-deals)**: the client's USDC is locked in a contract on Arc until the work is accepted. Arc Testnet only. |
 | Shops | **Merchant mode** with a live Paid screen, a **Today** summary and **CSV export**. |
 | Friends | **Split bill**: one request per person, shares turn green as each friend pays. |
 | Topping up | **Circle Bridge Kit**: move USDC from Ethereum to Arc in a couple of taps. |
@@ -30,20 +30,22 @@ or the receiver has no way to prove a payment arrived.
 
 Works on **Arc Testnet and Arc Mainnet** (passkey wallets are Testnet only for now).
 
-## Escrow invoices
+## Escrow deals
 
-In the **Escrow** tab, the freelancer writes the amount, brief and due date
-on Arc; the client opens the link and locks the USDC from a browser or passkey wallet on Arc. Both sides then follow
-the deal on one screen (`/escrow`).
+In the **Escrow** tab, the client picks **Hire & pay**, writes the work to be done, sets the amount and due date, and
+locks the USDC on Arc in one step, from a browser or passkey wallet. Nothing is on Arc until the money is locked. A
+freelancer can send a hire link from **Get hired** (`/request?hire=<address>&n=<name>`), which fills in their address
+for the client; the name is only a label, the address is what counts. Both sides then follow the deal on one screen
+(`/escrow`).
 
 **Arc Testnet only.** Mainnet stays off until the contract has had an outside review.
 
-Contract: [`0x990920169dfe938385d190f0a4e81838f822763e`](https://explorer.testnet.arc.io/address/0x990920169dfe938385d190f0a4e81838f822763e)
+Contract: [`0x6b51a30deedb8c19533f39c8dec86ff2e71f6df1`](https://explorer.testnet.arc.io/address/0x6b51a30deedb8c19533f39c8dec86ff2e71f6df1)
 (`contracts/src/FlashTapEscrow.sol`). Its owner and arbiter is the FlashTap owner's wallet.
 
 | When | Rule |
 | --- | --- |
-| Not yet paid | Anyone but the freelancer can pay it, until the due date; the payer becomes the client. The freelancer can cancel it. |
+| Creating a deal | The client picks the freelancer (address or hire link), the brief and due date, and locks the USDC in one step. |
 | Paid into escrow | The freelancer sends the work (a link or text) by the due date. |
 | Any time before it is settled | The client can release the payment. The freelancer can refund the client. |
 | Due date passed, no work sent | Anyone can refund the client. |
@@ -116,7 +118,7 @@ Everything runs in the browser. A payment counts only when it is on Arc:
 
 FlashTap has no accounts, no cookies and no analytics. Settings, requests, plain invoices and your profile are stored
 on your phone. The profile name leaves the phone inside the links you share, and the photo never does. An escrow
-invoice's brief, work and problem reason are stored on Arc and are public.
+deal's brief, work and problem reason are stored on Arc and are public.
 
 The server has two jobs:
 
