@@ -92,7 +92,7 @@ export default function EscrowDeal({ net, id, name }) {
       {deal.status === "Split" && <p className="mt-3 text-sm text-fg">Settled: {splitText(deal.amount, deal.freelancerBps, freelancerName)}.</p>}
 
       <EscrowTimeline deal={deal} />
-      {deal.status === "Disputed" && <EscrowDispute deal={deal} freelancerName={freelancerName} role={role} />}
+      {deal.status === "Disputed" && <EscrowDispute net={net} id={id} deal={deal} freelancerName={freelancerName} role={role} onDone={refresh} />}
       <EscrowRules due={dueText(deal.dueDate)} />
 
       {!address && unsettled ? (

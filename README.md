@@ -88,6 +88,11 @@ payment counter: after a payment, the app sends its transaction hash and whether
 link; the server reads that transaction on Arc and counts it on [/stats](https://arc-flashtap.vercel.app/stats) only if
 it is a FlashTap-tagged USDC transfer or a Circle Gateway mint. It is stored in Upstash Redis (`KV_REST_API_URL`,
 `KV_REST_API_TOKEN`, set by Vercel's Upstash integration); without them the page says so and payments still work.
+When an escrow has a problem raised, either side can press "Ask AI for a fair split": the server reads the deal from
+the contract, fetches the work link if there is one (https only, public hosts only, size and time capped) and sends the
+brief, the work and the reason, all already public on Arc, to Anthropic's Claude for a suggested split. The suggestion
+is only shown on screen; the server has no wallet key and never sends it on-chain. Calls are limited to 5 per deal per
+hour when Upstash is set up.
 The full page is at [/privacy](https://arc-flashtap.vercel.app/privacy).
 
 ## Run it locally
@@ -101,6 +106,8 @@ npm run dev
 - `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`: a WalletConnect / Reown project id.
 - `NEXT_PUBLIC_CIRCLE_CLIENT_KEY`: a Circle Modular Wallets client key. Passkeys only work on the domain the key allows;
   without a key the passkey option is hidden.
+- `ANTHROPIC_API_KEY` (optional, server only): a Claude API key for the escrow split suggestion. Without it the
+  suggestion says it isn't available yet and split proposals still work.
 
 Checks: `npm test` (Vitest), `npm run lint`, `npm run build`.
 

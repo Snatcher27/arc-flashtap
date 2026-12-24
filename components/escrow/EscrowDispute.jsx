@@ -1,7 +1,9 @@
+import AiSuggestion from "./AiSuggestion";
 import { splitText } from "./format";
 
-// Both sides' proposals while a problem is open. Agreeing sends the same split back, which pays out.
-export default function EscrowDispute({ deal, freelancerName, role }) {
+// Both sides' proposals while a problem is open, and the AI suggestion for the two of them. Agreeing sends the same
+// split back, which pays out.
+export default function EscrowDispute({ net, id, deal, freelancerName, role, onDone }) {
   const rows = [
     { who: role === "client" ? "You propose" : "The client proposes", bps: deal.clientProposal },
     { who: role === "freelancer" ? "You propose" : `${freelancerName} proposes`, bps: deal.freelancerProposal },
@@ -19,6 +21,7 @@ export default function EscrowDispute({ deal, freelancerName, role }) {
         ))}
       </dl>
       <p className="mt-3 text-xs text-subtle">When both sides propose the same split, it pays out at once.</p>
+      {(role === "client" || role === "freelancer") && <AiSuggestion net={net} id={id} deal={deal} role={role} freelancerName={freelancerName} onDone={onDone} />}
     </div>
   );
 }
