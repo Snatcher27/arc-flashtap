@@ -12,7 +12,7 @@ import { useNetwork } from "@/lib/network";
 import { dueInPast, localDay } from "@/lib/invoice";
 import { TERMS_MAX_BYTES, dueDateToChain, escrowUrl, hireFromUrl, maxDueDay, needUsdc, nextFundStep, parseFreelancer } from "@/lib/escrow";
 import { escrowError } from "@/lib/escrowError";
-import { IDLE, getPending, pendingFor, setPending } from "@/lib/escrowPending";
+import { IDLE, clearDoneFor, clearErrorFor, getPending, pendingFor, setErrorFor, setPending } from "@/lib/escrowPending";
 import { useCreateEscrow } from "@/hooks/useCreateEscrow";
 import { useEscrowPending } from "@/hooks/useEscrowPending";
 import { useEscrowDeals } from "@/hooks/useEscrowDeals";
@@ -61,9 +61,9 @@ function EscrowScreen() {
             {!address ? (
               <Button className="w-full" onClick={openConnectModal}>Connect wallet to start</Button>
             ) : mode === "hire" && done ? (
-              <PaidCard done={done} onAnother={() => { setPending(IDLE); setHire(null); }} />
+              <PaidCard done={done} onOpen={() => clearDoneFor(address)} onAnother={() => { setPending(IDLE); setHire(null); }} />
             ) : mode === "hire" ? (
-              <HireForm hire={hire} onChange={() => setHire(null)} />
+              <HireForm key={address} hire={hire} onChange={() => setHire(null)} />
             ) : (
               <HireLink address={address} />
             )}
@@ -76,11 +76,11 @@ function EscrowScreen() {
 }
 
 // After a deal is paid the form doesn't come back on its own, so a second press can't pay twice.
-function PaidCard({ done, onAnother }) {
+function PaidCard({ done, onOpen, onAnother }) {
   return (
     <div className="rounded-2xl border border-line bg-field p-4 text-center">
       <p className="font-semibold text-fg">Deal #{done.id} is paid into escrow.</p>
-      <Link href={done.url} className="mt-3 flex min-h-12 items-center justify-center rounded-2xl bg-accent font-semibold text-accent-fg">Open deal</Link>
+      <Link href={done.url} onClick={onOpen} className="mt-3 flex min-h-12 items-center justify-center rounded-2xl bg-accent font-semibold text-accent-fg">Open deal</Link>
       <Button variant="ghost" className="mt-2 w-full" onClick={onAnother}>Hire someone else</Button>
     </div>
   );
@@ -99,9 +99,13 @@ function HireForm({ hire, onChange }) {
   const [due, setDue] = useState("");
   // Lives outside the form, so it survives the form unmounting mid-payment.
   const { busy, progress, error } = pendingFor(useEscrowPending(), address);
-  const setError = (text) => setPending({ error: text, owner: address });
+  const setError = (text) => setErrorFor(address, text);
+  // Only this wallet's own error is ever cleared, and clearing never changes whose result the store holds.
+  const clearError = () => {
+    if (!busy && error) clearErrorFor(address);
+  };
   const edit = (set) => (value) => {
-    if (!busy) setError(null);
+    clearError();
     set(value);
   };
 
@@ -134,7 +138,7 @@ function HireForm({ hire, onChange }) {
 
   async function pay() {
     if (getPending().busy) return;
-    setError(null);
+    clearError();
     const dueDate = dueDateToChain(due);
     if (dayEnded(dueDate)) return setError("That day has already ended (UTC). Pick a later due date.");
     setPending({ ...IDLE, busy: true, owner: address });
@@ -173,7 +177,7 @@ function HireForm({ hire, onChange }) {
               {hire.name && <bdi className="block font-semibold">{hire.name}</bdi>}
               <code className="block break-all font-mono text-sm leading-6 text-fg">{hire.address}</code>
             </div>
-            <button onClick={() => { setError(null); onChange(); }} disabled={busy} className="shrink-0 rounded-xl px-2 py-1 text-sm font-semibold text-accent">Change</button>
+            <button onClick={() => { clearError(); onChange(); }} disabled={busy} className="shrink-0 rounded-xl px-2 py-1 text-sm font-semibold text-accent">Change</button>
           </div>
         </div>
       ) : (
