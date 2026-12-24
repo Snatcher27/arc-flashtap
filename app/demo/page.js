@@ -14,7 +14,7 @@ const STEPS = [
   { Icon: Droplets, title: "Get test USDC", text: "Copy your address from Home and request USDC on Arc Testnet from the Circle faucet. For Gateway pay, also deposit Base Sepolia USDC under Add funds (needs a browser wallet)." },
   { Icon: Volume2, title: "Phone A: Merchant", text: "Open Merchant, type $1, tap Request & chirp. Turn the volume up." },
   { Icon: Smartphone, title: "Phone B: Pay", text: "Open Pay, tap listen, and hold it near phone A. Check the amount and full address, then confirm. Phone A turns green within seconds." },
-  { Icon: FileText, title: "Invoice and receipt", text: "On Request, switch to Invoice, fill in your name and what it's for, and share the link. After it's paid, tap Share receipt: anyone can verify it on Arc." },
+  { Icon: FileText, title: "Link and receipt", text: "Every Merchant request also has a link: share it instead of chirping. After it's paid, tap Share receipt: anyone can verify it on Arc." },
 ];
 
 export default function DemoPage() {
@@ -62,7 +62,7 @@ export default function DemoPage() {
       <section>
         <h2 className="text-lg font-semibold">Escrow invoice</h2>
         <Card className="mt-3">
-          <p className="text-sm text-muted">Needs two wallets on Arc Testnet. The freelancer creates an invoice with Hold payment in escrow. The client pays into escrow, the freelancer sends work, the client raises a problem and asks the AI for a fair split. When both agree, it pays out.</p>
+          <p className="text-sm text-muted">Needs two wallets on Arc Testnet. The freelancer creates an invoice in the Escrow tab. The client pays into escrow, the freelancer sends work, the client raises a problem and asks the AI for a fair split. When both agree, it pays out.</p>
           <p className="mt-2 text-sm text-muted">No agreement? The arbiter settles it from <Link href="/escrow/admin" className="text-accent underline-offset-4 hover:underline">the arbiter screen</Link> (arbiter wallet only).</p>
         </Card>
       </section>

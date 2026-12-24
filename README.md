@@ -32,7 +32,7 @@ Works on **Arc Testnet and Arc Mainnet** (passkey wallets are Testnet only for n
 
 ## Escrow invoices
 
-In **Request → Invoice**, turn on **Hold payment in escrow**. The freelancer writes the amount, brief and due date
+In the **Escrow** tab, the freelancer writes the amount, brief and due date
 on Arc; the client opens the link and locks the USDC from a browser or passkey wallet on Arc. Both sides then follow
 the deal on one screen (`/escrow`).
 

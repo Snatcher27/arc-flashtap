@@ -25,13 +25,13 @@ Phone B (browser wallet with a Gateway balance) → Pay → **Tap to listen** ne
 Choose the **Gateway · Base Sepolia** source → confirm. Phone A turns green: "Paid", with the settle time.
 Say: "The money came from Base Sepolia through Circle Gateway and settled on Arc. The merchant screen reacts to the on-chain event."
 
-**4. An invoice link is paid from a laptop (45 s).**
-Phone A → Request → **Invoice** → name "Anuj Studio", for "Logo design", `$2` → **Create invoice** → share link to the laptop.
-Laptop: open the link, connect the wallet, pay. Phone A: **My invoices** shows Paid.
+**4. A payment link is paid from a laptop (45 s).**
+Phone A → Merchant → `$2` → **Request & chirp** → share the link to the laptop.
+Laptop: open the link, connect the wallet, pay. Phone A turns green: "Paid".
 
 **5. The receipt is shared (30 s).**
 On the laptop receipt screen tap **Share receipt**. Open it on the projector: "Verified on Arc", from → to, amount,
-"via Circle Gateway" or "direct on Arc", invoice text marked "not on-chain". Tap **Print** if asked.
+"via Circle Gateway" or "direct on Arc". Tap **Print** if asked.
 
 **Close (15 s).** Today card on phone A: "Today: $3 from 2 payments" → **Export CSV**. "Freelancers, shops, friends: one app."
 
@@ -39,7 +39,7 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 
 Phone A is the freelancer, the laptop is the client.
 
-1. Phone A → Request → **Invoice** → turn on **Hold payment in escrow** → `$1`, "Logo design", due date → create, and
+1. Phone A → **Escrow** → `$1`, "Logo design", due date → **Create escrow invoice**, and
    send the link to the laptop.
 2. Laptop: **Pay into escrow** (approve, then lock). Say: "The money is locked on Arc. Neither side has it."
 3. Phone A: **Open escrow page** → **Send work** → paste a link.

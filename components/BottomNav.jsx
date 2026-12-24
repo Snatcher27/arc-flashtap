@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Ear, Home, QrCode, Store, Wallet } from "lucide-react";
+import { Ear, Home, ShieldCheck, Store, Wallet } from "lucide-react";
 import { APP_HOME, isTabActive } from "@/lib/routes";
 
 const TABS = [
   { href: APP_HOME, label: "Home", Icon: Home },
   { href: "/pay", label: "Pay", Icon: Ear },
-  { href: "/request", label: "Request", Icon: QrCode },
+  { href: "/request", label: "Escrow", Icon: ShieldCheck },
   { href: "/merchant", label: "Merchant", Icon: Store },
   { href: "/funds", label: "Funds", Icon: Wallet },
 ];

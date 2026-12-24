@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Ear, QrCode, Store, Users, Wallet } from "lucide-react";
+import { Ear, ShieldCheck, Store, Users, Wallet } from "lucide-react";
 import ActivityList from "@/components/ActivityList";
 import BalanceCard from "@/components/BalanceCard";
 import PasskeyCard from "@/components/PasskeyCard";
@@ -7,7 +7,7 @@ import TodayCard from "@/components/TodayCard";
 
 const ACTIONS = [
   { href: "/pay", label: "Pay", hint: "Listen or scan", Icon: Ear },
-  { href: "/request", label: "Request", hint: "Chirp, QR or link", Icon: QrCode },
+  { href: "/request", label: "Escrow", hint: "Safe pay for work", Icon: ShieldCheck },
   { href: "/merchant", label: "Merchant", hint: "Get paid live", Icon: Store },
   { href: "/split", label: "Split bill", hint: "Everyone pays their share", Icon: Users },
   { href: "/funds", label: "Add funds", hint: "Gateway & bridge", Icon: Wallet },
