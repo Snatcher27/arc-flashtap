@@ -48,7 +48,7 @@ function disposeScene(scene) {
 }
 
 // One phone of the hero: a clone of the GLB's Phone with its own canvas-drawn screen.
-function makePhone(node, maxAniso) {
+function makePhone(node, maxAniso, onFail) {
   const phone = node.clone(true);
   const canvas = document.createElement("canvas");
   [canvas.width, canvas.height] = SCREEN_PX;
@@ -64,7 +64,12 @@ function makePhone(node, maxAniso) {
     const key = `${state.a}|${state.b}|${state.k}`;
     if (key === drawn) return;
     drawn = key;
-    drawScreen(canvas.getContext("2d"), state);
+    try {
+      drawScreen(canvas.getContext("2d"), state);
+    } catch {
+      onFail(); // a browser without some canvas feature: show the poster instead of a blank screen
+      return;
+    }
     texture.needsUpdate = true;
   };
   return { phone, show };
@@ -107,7 +112,7 @@ export default function HeroScene({ onReady, onFail }) {
     const rings = Array.from({ length: RING_COUNT }, () => {
       const ring = new Mesh(
         ringGeometry,
-        new MeshStandardMaterial({ color: LIME, roughness: 0.45, envMapIntensity: 0.3, transparent: true, depthWrite: false, toneMapped: false }),
+        new MeshStandardMaterial({ color: LIME, roughness: 0.5, envMapIntensity: 0.12, transparent: true, depthWrite: false, toneMapped: false }),
       );
       ring.visible = false;
       rig.add(ring);
@@ -123,24 +128,25 @@ export default function HeroScene({ onReady, onFail }) {
     const timer = new Timer();
     timer.connect(document);
 
-    // Motion clock: stays at 0 until the model is in, so the first drawn frame is the poster (not download time).
+    // Motion clock: stays at 0 (the poster pose) until the canvas is showing and Hero3D's 500 ms cross-fade from the
+    // poster is over, so the fade never shows two different frames on top of each other.
     let t = 0;
-    let shown = false;
+    let hold = 0.6; // seconds after onReady
 
     const tick = (time) => {
       timer.update(time);
       const delta = Math.min(timer.getDelta(), 0.1);
-      if (coin) {
-        if (shown) t += delta;
-        shown = true;
+      if (ready) {
+        if (hold > 0) hold -= delta;
+        else t += delta;
       }
       // A little drift with the page scroll (0 at the top) and a slow float that repeats with the loop.
       const scroll = Math.min(window.scrollY, 900);
       root.position.y = Math.sin((t * 4 * Math.PI) / PERIOD) * 0.015 + scroll * 0.0004;
       root.rotation.x = scroll * 0.0003;
 
-      // The pointer only takes over once the canvas is showing, so the swap frames match the poster.
-      if (ready) {
+      // The pointer only takes over after the fade too, so the swap frames match the poster.
+      if (ready && hold <= 0) {
         const k = 1 - Math.exp(-delta * 4);
         aim.x += (pointer.x - aim.x) * k;
         aim.y += (pointer.y - aim.y) * k;
@@ -230,8 +236,8 @@ export default function HeroScene({ onReady, onFail }) {
           } else if (m.name === "Bolt") m.envMapIntensity = 0.5;
         });
         const aniso = gl.capabilities.getMaxAnisotropy();
-        const merchant = makePhone(phoneNode, aniso);
-        const payer = makePhone(phoneNode, aniso);
+        const merchant = makePhone(phoneNode, aniso, onFail);
+        const payer = makePhone(phoneNode, aniso, onFail);
         for (const [{ phone }, place] of [[merchant, PHONES.merchant], [payer, PHONES.payer]]) {
           phone.position.copy(place.position);
           phone.quaternion.copy(place.quaternion);

@@ -246,26 +246,6 @@ def build_coin(mats):
     return join("Coin", parts)
 
 
-# ---------------------------------------------------------------- scene
-
-
-def look_at(obj, target):
-    direction = Vector(target) - obj.location
-    obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-
-
-def add_area(name, loc, target, energy, size, color=(1, 1, 1)):
-    data = bpy.data.lights.new(name, "AREA")
-    data.energy = energy
-    data.size = size
-    data.color = color
-    obj = bpy.data.objects.new(name, data)
-    obj.location = loc
-    bpy.context.scene.collection.objects.link(obj)
-    look_at(obj, target)
-    return obj
-
-
 # ---------------------------------------------------------------- poster screens (Pillow)
 
 
