@@ -20,8 +20,9 @@ function disposeScene(scene) {
 }
 
 // The FlashTap coin from the landing model, spinning in behind the paid check mark (lib/coinMotion.js), then
-// turning slowly. Calls onFail if WebGL, the model or the context goes away; PaidCoin then shows nothing.
-export default function PaidCoinScene({ onFail }) {
+// turning slowly. Calls onReady once its first frame is on screen, and onFail if WebGL, the model or the context goes
+// away; PaidCoin then shows the big check again.
+export default function PaidCoinScene({ onReady, onFail }) {
   const box = useRef(null);
 
   useEffect(() => {
@@ -36,7 +37,9 @@ export default function PaidCoinScene({ onFail }) {
     gl.setPixelRatio(Math.min(Math.max(window.devicePixelRatio || 1, 1), 2));
     gl.toneMapping = NeutralToneMapping;
     gl.domElement.style.cssText = "display:block;width:100%;height:100%";
-    const { width, height } = el.getBoundingClientRect();
+    // Layout size, not getBoundingClientRect: the overlay's ft-pop scale-in would shrink it and soften the canvas.
+    const width = el.clientWidth;
+    const height = el.clientHeight;
     gl.setSize(width || 1, height || 1, false);
     el.appendChild(gl.domElement);
 
@@ -57,16 +60,20 @@ export default function PaidCoinScene({ onFail }) {
 
     let coin = null;
     let t = 0;
+    let frames = 0;
     const timer = new Timer();
     timer.connect(document);
     const tick = (time) => {
       timer.update(time);
       if (!coin) return;
-      t += Math.min(timer.getDelta(), 0.1);
+      // The first delta spans the model download: skip it so the spin-in starts at scale 0.
+      if (frames > 0) t += Math.min(timer.getDelta(), 0.1);
       const { spin, scale } = coinPose(t);
       coin.rotation.set(-0.12, spin, 0);
       coin.scale.setScalar(Math.max(scale, 1e-4));
       gl.render(scene, camera);
+      // Frame 2 means frame 1 is on screen: PaidCoin can now swap the big check for the badge.
+      if (++frames === 2) onReady();
     };
 
     // Pause while the tab is hidden.
@@ -111,7 +118,7 @@ export default function PaidCoinScene({ onFail }) {
       gl.dispose();
       gl.domElement.remove();
     };
-  }, [onFail]);
+  }, [onReady, onFail]);
 
   return <div ref={box} className="h-full w-full" />;
 }

@@ -4,7 +4,6 @@ import { ExternalLink } from "lucide-react";
 import { formatUsdc } from "@/lib/money";
 import { audioContext } from "@/lib/sound";
 import Button from "./ui/Button";
-import DrawCheck from "./ui/DrawCheck";
 import Burst from "./ui/Burst";
 import PaidCoin from "./PaidCoin";
 
@@ -31,7 +30,7 @@ export default function PaidOverlay({ request, payment, network, onNew }) {
   const via = payment.kind === "gateway" ? `from ${network.sources[payment.sourceKey]?.name ?? "another chain"} via Circle Gateway` : "direct on Arc";
   return (
     <div className="ft-pop fixed inset-0 z-50 flex flex-col items-center justify-center bg-emerald-500 p-6 text-center text-black" role="status" aria-live="assertive">
-      <span className="relative inline-flex"><PaidCoin /><DrawCheck size={96} /><Burst /></span>
+      <span className="relative inline-flex"><PaidCoin size={96} /><Burst /></span>
       <p className="mt-4 text-2xl font-semibold">Paid</p>
       <p className="text-6xl font-bold tracking-tight">${formatUsdc(request.amount)}</p>
       {request.note && <p className="mt-2 text-lg">“{request.note}”</p>}
