@@ -150,11 +150,11 @@ export default function Landing() {
             </div>
           </div>
 
-          <dl className="mt-14 grid border-y border-line md:grid-cols-3">
+          <dl className="mt-14 border-y border-line md:flex">
             {PROOF.map(({ value, label }, i) => (
-              <div key={value} className={`py-5 md:px-6 md:py-7 ${i ? "border-t border-line md:border-l md:border-t-0" : "md:pl-0"}`}>
-                <dt className="font-display text-2xl font-extrabold tracking-tight md:text-xl lg:text-3xl xl:text-4xl">{value}</dt>
-                <dd className="mt-1 text-sm text-subtle">{label}</dd>
+              <div key={value} className={`py-5 md:flex-auto md:px-6 md:py-7 ${i ? "border-t border-line md:border-l md:border-t-0" : "md:pl-0"}`}>
+                <dt className="whitespace-nowrap font-display text-2xl font-extrabold tracking-tight lg:text-4xl">{value}</dt>
+                <dd className="mt-1 text-sm text-subtle lg:whitespace-nowrap">{label}</dd>
               </div>
             ))}
           </dl>
