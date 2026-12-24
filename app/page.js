@@ -16,9 +16,9 @@ import Faq from "@/components/ui/Faq";
 import Card from "@/components/ui/Card";
 
 const PROOF = [
-  { value: "0.7s", label: "Settled on Arc*" },
-  { value: "Any chain", label: "Pay via Circle Gateway" },
-  { value: "No seed phrase", label: "Fingerprint or face wallet" },
+  { value: "0.7 sec", label: "From tap to paid*" },
+  { value: "Any chain", label: "Pay with USDC from Base, Avalanche or Arc" },
+  { value: "No seed phrase", label: "Your wallet opens with your fingerprint or face" },
 ];
 
 const PROBLEMS = [
@@ -150,15 +150,15 @@ export default function Landing() {
             </div>
           </div>
 
-          <dl className="mt-14 grid border-y border-line sm:grid-cols-3">
+          <dl className="mt-14 grid border-y border-line md:grid-cols-3">
             {PROOF.map(({ value, label }, i) => (
-              <div key={value} className={`py-5 sm:px-6 sm:py-7 ${i ? "border-t border-line sm:border-l sm:border-t-0" : "sm:pl-0"}`}>
-                <dt className="font-display text-3xl font-extrabold tracking-tight lg:text-4xl">{value}</dt>
+              <div key={value} className={`py-5 md:px-6 md:py-7 ${i ? "border-t border-line md:border-l md:border-t-0" : "md:pl-0"}`}>
+                <dt className="font-display text-2xl font-extrabold tracking-tight md:text-xl lg:text-3xl xl:text-4xl">{value}</dt>
                 <dd className="mt-1 text-sm text-subtle">{label}</dd>
               </div>
             ))}
           </dl>
-          <p className="mt-3 text-xs text-subtle">*Measured on Arc Testnet: a Circle Gateway payment from the pay tap to the USDC mint on Arc.</p>
+          <p className="mt-3 text-xs text-subtle">*Measured on Arc Testnet.</p>
           <Suspense fallback={null}><LiveStats /></Suspense>
         </section>
 
