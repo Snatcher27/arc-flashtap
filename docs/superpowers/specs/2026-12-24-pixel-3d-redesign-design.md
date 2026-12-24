@@ -98,3 +98,18 @@ materials and lighting, card-stack content, which heading words get the highligh
 the low-end device thresholds, and the laptop/phone layouts, all within the goals above.
 
 Plan: `docs/superpowers/plans/2026-12-24-pixel-3d-redesign.md`
+
+## Change after stage 3 preview (owner, 2026-12-24)
+
+The owner saw the card-and-coins hero and asked for a different animation. From four options the owner chose "phone to phone payment" ("1 wala lagao").
+
+What the hero shows now: two 3D phones facing each other at a slight angle.
+- The left phone is the merchant. Its screen reads "Requesting $5.00".
+- Lime sound rings travel from the merchant phone to the payer phone on the right. The payer screen shows "Pay $5.00".
+- A FlashTap coin lifts off the payer phone and flies in an arc to the merchant phone.
+- The merchant screen turns green with a check and "Paid".
+- After a pause, the loop starts over, roughly every 6 to 7 seconds.
+
+Unchanged from the earlier spec: the poster image shows first and the 3D fades in on top. The same fallbacks still hold (reduced motion, weak device, data saver, no WebGL, context loss, load error). The scene pauses offscreen and when the tab is hidden, and it still never blocks scrolling. Pointer tilt stays subtle and only applies to a fine pointer. three.js stays out of the initial landing JS. Screen text is drawn in three.js (canvas texture), not baked in Blender, so it stays sharp and doesn't depend on fonts. The Coin node stays in the GLB because the paid screen (Task 7) uses it.
+
+Builder's calls: phone proportions, ring style, timing curve, camera.
