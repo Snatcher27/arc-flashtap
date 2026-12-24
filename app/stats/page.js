@@ -9,7 +9,7 @@ import { readStats, storeReady } from "@/lib/statsStore";
 export const metadata = { title: "Usage · FlashTap", description: "Live FlashTap payments on Arc, each one checkable on-chain." };
 export const dynamic = "force-dynamic";
 
-const VIA = { gateway: "Circle Gateway", wallet: "Arc wallet", passkey: "Passkey wallet" };
+const VIA = { gateway: "Circle Gateway", wallet: "Arc wallet", passkey: "Passkey wallet", escrow: "Escrow" };
 const SOURCE = { chirp: "Sound", qr: "QR code", link: "Link", other: "Other" };
 
 function Stat({ value, label, note }) {
@@ -64,8 +64,8 @@ export default async function StatsPage({ searchParams }) {
       <div>
         <h1 className="text-3xl font-bold">FlashTap usage</h1>
         <p className="mt-2 text-muted">
-          Live numbers. Each payment is counted only after our server reads it on Arc and finds a FlashTap-tagged USDC transfer or a Circle Gateway
-          mint, so every one below links to its transaction.
+          Live numbers. Each payment is counted only after our server reads it on Arc and finds a FlashTap-tagged USDC transfer, a Circle Gateway
+          mint or an escrow payout, so every one below links to its transaction.
         </p>
       </div>
       <nav className="inline-flex rounded-2xl border border-line bg-panel p-1">{tabs}</nav>

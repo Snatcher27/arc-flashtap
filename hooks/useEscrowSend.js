@@ -5,9 +5,12 @@ import { ARC_USDC, NETWORKS } from "@/lib/chains";
 import { ensureChain } from "@/lib/ensureChain";
 import { escrowAbi } from "@/lib/escrowAbi";
 import { nextFundStep } from "@/lib/escrow";
+import { reportPayment } from "@/lib/reportPayment";
 import { sendCalls } from "@/lib/sendCalls";
 
 const FUNCTION = { cancel: "cancel", fund: "fund", submit: "submitWork", release: "release", claim: "claim", refund: "refund", dispute: "dispute", propose: "proposeSplit", agree: "proposeSplit", fallback: "fallbackSplit", resolve: "resolve" };
+// The actions that can pay the freelancer. A split proposal only does when it matches; /stats rejects it otherwise.
+const PAYS = new Set(["release", "claim", "agree", "propose", "resolve", "fallback"]);
 
 // Sends one escrow action from the connected wallet on the link's network. `arg` is the work or reason text, or the
 // freelancer's share in bps; for resolve it is [bps, verdict]. `onStep(i, total)` reports which call of a multi-call action is being sent.
@@ -54,6 +57,7 @@ export function useEscrowSend(net) {
         const receipt = await client.waitForTransactionReceipt({ hash });
         if (receipt.status !== "success") throw new Error("Transaction reverted");
       }
+      if (PAYS.has(action)) reportPayment({ net, tx: hash, source: "link" });
       return hash;
     } catch (e) {
       // A mined revert (browser wallet or passkey) carries no reason: replay the call to get the contract's own.
