@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useRef } from "react";
 import {
-  AmbientLight, DirectionalLight, Group, MathUtils, NeutralToneMapping, PerspectiveCamera, PMREMGenerator, Scene,
-  Timer, WebGLRenderer,
+  AmbientLight, CanvasTexture, DirectionalLight, Group, MathUtils, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  NeutralToneMapping, PerspectiveCamera, PMREMGenerator, Scene, SRGBColorSpace, Timer, TorusGeometry, WebGLRenderer,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { CAMERA, heroPose } from "@/lib/heroMotion";
+import { CAMERA, PERIOD, PHONES, RING_COUNT, heroPose } from "@/lib/heroMotion";
+import { SCREEN_PX, drawScreen } from "@/lib/heroScreens";
+import layout from "@/lib/heroScene.json";
 
 // Plain three.js, not react-three-fiber: the App Router runs React 19 while package.json pins React 18, so
 // neither the R3F v8 line (needs React 18 internals) nor v9 (peer react >=19) fits. See the task 6 report.
@@ -23,14 +25,14 @@ function buildScene(gl) {
   room.dispose();
   pmrem.dispose();
 
-  const key = new DirectionalLight(0xffffff, 0.8);
-  key.position.set(-2, 2.5, 3);
-  // Lime rim light from behind the card, plus a softer one low on the other side.
-  const rim = new DirectionalLight(LIME, 4);
-  rim.position.set(1.5, 2, -2.5);
-  const rim2 = new DirectionalLight(LIME, 1.5);
+  const key = new DirectionalLight(0xffffff, 1.1);
+  key.position.set(-2.2, 2.6, 3.2);
+  // Lime rim light from behind the phones, plus a softer one low on the other side.
+  const rim = new DirectionalLight(LIME, 3);
+  rim.position.set(0, 1.6, -2.4);
+  const rim2 = new DirectionalLight(LIME, 1.2);
   rim2.position.set(-2, -1, -2);
-  scene.add(key, rim, rim2, new AmbientLight(0xffffff, 0.15));
+  scene.add(key, rim, rim2, new AmbientLight(0xffffff, 0.2));
   return scene;
 }
 
@@ -38,12 +40,39 @@ function disposeScene(scene) {
   scene.environment?.dispose();
   scene.traverse((o) => {
     o.geometry?.dispose();
-    [].concat(o.material || []).forEach((m) => m.dispose());
+    [].concat(o.material || []).forEach((m) => {
+      m.map?.dispose();
+      m.dispose();
+    });
   });
 }
 
-// Live canvas for the landing hero. Calls onReady once its first frame with the model is on screen, and onFail
-// if the model can't load or the WebGL context is lost (Hero3D then shows the still image again).
+// One phone of the hero: a clone of the GLB's Phone with its own canvas-drawn screen.
+function makePhone(node, maxAniso) {
+  const phone = node.clone(true);
+  const canvas = document.createElement("canvas");
+  [canvas.width, canvas.height] = SCREEN_PX;
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.flipY = false; // glTF UVs run top to bottom
+  texture.anisotropy = Math.min(8, maxAniso);
+  phone.traverse((o) => {
+    if (o.isMesh && o.material?.name === "Screen") o.material = new MeshBasicMaterial({ map: texture, toneMapped: false });
+  });
+  let drawn = "";
+  const show = (state) => {
+    const key = `${state.a}|${state.b}|${state.k}`;
+    if (key === drawn) return;
+    drawn = key;
+    drawScreen(canvas.getContext("2d"), state);
+    texture.needsUpdate = true;
+  };
+  return { phone, show };
+}
+
+// Live canvas for the landing hero: the merchant phone sends lime sound rings, the payer's coin arcs over and the
+// merchant screen turns to "Paid" (lib/heroMotion.js). Calls onReady once its first frame with the model is on
+// screen, and onFail if the model can't load or the WebGL context is lost (Hero3D then shows the still image again).
 // Renders only while on screen and the tab is visible.
 export default function HeroScene({ onReady, onFail }) {
   const box = useRef(null);
@@ -63,59 +92,81 @@ export default function HeroScene({ onReady, onFail }) {
     el.appendChild(gl.domElement);
 
     const scene = buildScene(gl);
-    // The still render's camera, so frame 0 lines up with hero.webp.
-    const camera = new PerspectiveCamera(CAMERA.fov, 4 / 3, 0.1, 20);
+    // The poster's camera, so frame 0 lines up with hero.webp.
+    const camera = new PerspectiveCamera(CAMERA.fov, 4 / 3, 0.1, 30);
     camera.position.copy(CAMERA.position);
     camera.lookAt(CAMERA.target);
 
-    const root = new Group();
+    const root = new Group(); // scroll drift
+    const rig = new Group(); // pointer tilt and sway
+    root.add(rig);
     scene.add(root);
-    let card = null;
-    let coins = [];
+
+    // Sound rings: lit lime tori (not tone mapped, so the lime stays lime), shaded enough to read on the cream page.
+    const ringGeometry = new TorusGeometry(1, layout.rings.tube, 12, 72);
+    const rings = Array.from({ length: RING_COUNT }, () => {
+      const ring = new Mesh(
+        ringGeometry,
+        new MeshStandardMaterial({ color: LIME, roughness: 0.45, envMapIntensity: 0.3, transparent: true, depthWrite: false, toneMapped: false }),
+      );
+      ring.visible = false;
+      rig.add(ring);
+      return ring;
+    });
+
+    let coin = null;
+    let screens = null; // { merchant, payer } -> show(state)
     const aim = { x: 0, y: 0 }; // pointer, eased
+    const pointer = { x: 0, y: 0 };
     let ready = false;
     let frames = 0;
-
-    const pointer = { x: 0, y: 0 };
     const timer = new Timer();
     timer.connect(document);
 
-    // Motion clock: stays at 0 until the model is in, so the first drawn frame is the still (not download time).
+    // Motion clock: stays at 0 until the model is in, so the first drawn frame is the poster (not download time).
     let t = 0;
     let shown = false;
 
     const tick = (time) => {
       timer.update(time);
       const delta = Math.min(timer.getDelta(), 0.1);
-      if (card) {
+      if (coin) {
         if (shown) t += delta;
         shown = true;
       }
-      // Gentle idle float, plus a little drift with the page scroll (both 0 on the first frame at the top).
+      // A little drift with the page scroll (0 at the top) and a slow float that repeats with the loop.
       const scroll = Math.min(window.scrollY, 900);
-      root.position.y = Math.sin(t * 0.8) * 0.02 + scroll * 0.0004;
+      root.position.y = Math.sin((t * 4 * Math.PI) / PERIOD) * 0.015 + scroll * 0.0004;
       root.rotation.x = scroll * 0.0003;
 
-      // Card sways and leans toward the pointer; coins bob and twist in place (lib/heroMotion.js).
-      // The pointer only takes over once the canvas is showing, so the swap frames match the still.
+      // The pointer only takes over once the canvas is showing, so the swap frames match the poster.
       if (ready) {
         const k = 1 - Math.exp(-delta * 4);
         aim.x += (pointer.x - aim.x) * k;
         aim.y += (pointer.y - aim.y) * k;
       }
-      if (card) {
+      if (coin) {
         const pose = heroPose(t, aim);
-        card.position.copy(pose.card.position);
-        card.quaternion.copy(pose.card.quaternion);
-        coins.forEach((coin, i) => {
-          coin.position.copy(pose.coins[i].position);
-          coin.quaternion.copy(pose.coins[i].quaternion);
+        rig.quaternion.copy(pose.rig.quaternion);
+        coin.position.copy(pose.coin.position);
+        coin.quaternion.copy(pose.coin.quaternion);
+        coin.scale.setScalar(Math.max(pose.coin.scale, 1e-4));
+        coin.visible = pose.coin.scale > 1e-3;
+        pose.rings.forEach((r, i) => {
+          const ring = rings[i];
+          ring.visible = r.opacity > 0.002;
+          ring.position.copy(r.position);
+          ring.quaternion.copy(r.quaternion);
+          ring.scale.setScalar(r.scale);
+          ring.material.opacity = r.opacity;
         });
+        screens.merchant(pose.screens.merchant);
+        screens.payer(pose.screens.payer);
       }
 
       gl.render(scene, camera);
       // Frame 2 means frame 1 is on screen: the image can now be swapped for the canvas.
-      if (!ready && coins.length && ++frames === 2) {
+      if (!ready && coin && ++frames === 2) {
         ready = true;
         onReady();
       }
@@ -146,7 +197,7 @@ export default function HeroScene({ onReady, onFail }) {
     ro.observe(el);
     resize();
 
-    // Tilt only follows a mouse or trackpad; touch never moves the card and never blocks scrolling.
+    // Tilt only follows a mouse or trackpad; touch never moves the scene and never blocks scrolling.
     const move = (e) => {
       if (e.pointerType === "touch") return;
       const r = el.getBoundingClientRect();
@@ -164,24 +215,31 @@ export default function HeroScene({ onReady, onFail }) {
       MODEL,
       ({ scene: model }) => {
         if (disposed) return;
-        const cardNode = model.getObjectByName("Card");
-        const coin = model.getObjectByName("Coin");
-        if (!cardNode || !coin) return onFail();
-        // Tuned against the still render: silver coin, lime that stays lime, glossy black card.
+        const phoneNode = model.getObjectByName("Phone");
+        const coinNode = model.getObjectByName("Coin");
+        if (!phoneNode || !coinNode) return onFail();
+        // Tuned against the poster: glossy black glass, graphite frame, silver coin, lime that stays lime.
         model.traverse((o) => {
-          if (o.material?.name === "CoinBody") {
-            o.material.envMapIntensity = 0.9;
-            o.material.roughness = 0.3;
-          } else if (o.material?.name === "Bolt") {
-            o.material.envMapIntensity = 0.5; // keeps the lime ring lime, not washed white
-          } else if (o.material?.name === "CardBody") {
-            o.material.envMapIntensity = 1.2;
-          }
+          const m = o.material;
+          if (!m) return;
+          if (m.name === "PhoneGlass") m.envMapIntensity = 1.3;
+          else if (m.name === "PhoneFrame") m.envMapIntensity = 1.1;
+          else if (m.name === "CoinBody") {
+            m.envMapIntensity = 1.4;
+            m.roughness = 0.28;
+          } else if (m.name === "Bolt") m.envMapIntensity = 0.5;
         });
-        const coinB = coin.clone();
-        root.add(cardNode, coin, coinB);
-        coins = [coin, coinB];
-        card = cardNode;
+        const aniso = gl.capabilities.getMaxAnisotropy();
+        const merchant = makePhone(phoneNode, aniso);
+        const payer = makePhone(phoneNode, aniso);
+        for (const [{ phone }, place] of [[merchant, PHONES.merchant], [payer, PHONES.payer]]) {
+          phone.position.copy(place.position);
+          phone.quaternion.copy(place.quaternion);
+          rig.add(phone);
+        }
+        rig.add(coinNode);
+        screens = { merchant: merchant.show, payer: payer.show };
+        coin = coinNode;
         sync();
       },
       undefined,

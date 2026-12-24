@@ -1,0 +1,125 @@
+{
+  "_about": "Layout of the landing hero (two phones, coin, sound rings, camera) and the phone screens. glTF space: Y up, 1 unit = 100 mm, rotations are three.js XYZ Euler degrees. Read by lib/heroMotion.js, lib/heroScreens.js and scripts/3d/build_models.py, so the Blender poster and the live scene share one layout.",
+  "phone": {
+    "w": 0.72,
+    "h": 1.48,
+    "t": 0.08,
+    "radius": 0.11,
+    "bezel": 0.03
+  },
+  "screen": {
+    "w": 0.66,
+    "h": 1.4,
+    "y": -0.006,
+    "radius": 0.085,
+    "px": [480, 1018]
+  },
+  "phones": {
+    "merchant": {
+      "position": [-0.64, 0.03, -0.06],
+      "rotation": [-4, 24, 2]
+    },
+    "payer": {
+      "position": [0.64, -0.05, 0.06],
+      "rotation": [-4, -24, -2]
+    }
+  },
+  "coin": {
+    "scale": 0.68,
+    "anchor": [0, 0.97, 0.04],
+    "tilt": -18,
+    "radius": 0.2,
+    "halfThickness": 0.029
+  },
+  "rings": {
+    "from": [0.3, 0.2, 0.1],
+    "to": [-0.3, 0.2, 0.1],
+    "radius": [0.13, 0.3],
+    "tube": 0.055,
+    "towardCamera": 26
+  },
+  "camera": {
+    "position": [0, 0.62, 5.2],
+    "target": [0, 0.3, 0],
+    "fov": 26
+  },
+  "colors": {
+    "lime": "#C6F432",
+    "black": "#0A0A0A",
+    "cream": "#FDFCF9",
+    "grey": "#6B6A64",
+    "green": "#16A34A",
+    "white": "#FFFFFF"
+  },
+  "screens": {
+    "requesting": {
+      "bg": "cream",
+      "items": [
+        ["header", "black"],
+        ["text", "Requesting", 240, 330, 40, 600, "grey"],
+        ["text", "$5.00", 240, 478, 140, 800, "black"],
+        ["text", "USDC on Arc", 240, 540, 30, 600, "grey"],
+        ["rrect", 90, 640, 300, 84, 42, "lime"],
+        ["waves", 150, 682, "black"],
+        ["text", "Listening", 262, 694, 32, 700, "black"],
+        ["text", "Hold phones close", 240, 940, 26, 600, "grey"]
+      ],
+      "reveal": [240, 500]
+    },
+    "paid": {
+      "bg": "green",
+      "items": [
+        ["header", "white"],
+        ["circle", 240, 390, 100, "white"],
+        ["check", 240, 390, 100, 22, "green"],
+        ["text", "Paid", 240, 620, 120, 800, "white"],
+        ["text", "$5.00 received", 240, 690, 34, 700, "white"],
+        ["text", "Settled on Arc", 240, 940, 26, 600, "white"]
+      ],
+      "reveal": [240, 390]
+    },
+    "pay": {
+      "bg": "cream",
+      "items": [
+        ["header", "black"],
+        ["text", "Pay", 240, 330, 40, 600, "grey"],
+        ["text", "$5.00", 240, 478, 140, 800, "black"],
+        ["text", "to Corner Store", 240, 540, 30, 600, "grey"],
+        ["rrect", 48, 820, 384, 112, 56, "black"],
+        ["text", "Tap to pay", 240, 890, 36, 700, "lime"]
+      ],
+      "reveal": [240, 876]
+    },
+    "sending": {
+      "bg": "cream",
+      "items": [
+        ["header", "black"],
+        ["text", "Pay", 240, 330, 40, 600, "grey"],
+        ["text", "$5.00", 240, 478, 140, 800, "black"],
+        ["text", "to Corner Store", 240, 540, 30, 600, "grey"],
+        ["rrect", 48, 820, 384, 112, 56, "lime"],
+        ["text", "Sending", 240, 890, 36, 700, "black"]
+      ],
+      "reveal": [240, 876]
+    },
+    "sent": {
+      "bg": "cream",
+      "items": [
+        ["header", "black"],
+        ["text", "Sent", 240, 330, 40, 600, "grey"],
+        ["text", "$5.00", 240, 478, 140, 800, "black"],
+        ["text", "to Corner Store", 240, 540, 30, 600, "grey"],
+        ["rrect", 48, 820, 384, 112, 56, "lime"],
+        ["check", 176, 876, 26, 7, "black"],
+        ["text", "Done", 262, 890, 36, 700, "black"]
+      ],
+      "reveal": [240, 876]
+    }
+  },
+  "mark": [
+    [[41, 22], [80, 22], [76, 34], [37.6, 34]],
+    [[41, 22], [53, 22], [46, 47], [34, 47]],
+    [[34, 47], [68, 47], [55, 61], [64, 61], [35, 88], [44, 64], [29, 64]]
+  ],
+  "_mark": "FlashTap mark from public/brand/flashtap-mark.svg (viewBox units, y down, x 29..80, y 22..88)."
+}

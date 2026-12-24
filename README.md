@@ -156,12 +156,14 @@ Contracts: `cd contracts && forge test` (Foundry; forge-std and OpenZeppelin are
 
 ### 3D models
 
-The tap card and coin (`public/3d/flashtap.glb`, nodes `Card` and `Coin`) and the still render
+The phone and coin (`public/3d/flashtap.glb`, nodes `Phone` and `Coin`) and the hero poster
 (`public/3d/hero.webp`) are built by Blender from `scripts/3d/build_models.py`, and the outputs are committed, so only
-rebuild after changing the script:
+rebuild after changing the script or `lib/heroScene.json`. That JSON holds the hero layout (where the phones, coin,
+rings and camera sit, and what the screens show); the three.js scene reads it too, so the poster is the scene's first
+frame. The poster's screens are drawn with Pillow, the live ones on a canvas (`lib/heroScreens.js`).
 
 ```bash
-python3 -m venv .venv-bpy && .venv-bpy/bin/pip install "bpy==5.3.*"   # bpy 5.3 wheels need Python 3.13
+python3 -m venv .venv-bpy && .venv-bpy/bin/pip install "bpy==5.3.*" pillow   # bpy 5.3 wheels need Python 3.13
 BPY_PYTHON=.venv-bpy/bin/python npm run 3d:build
 # or, with the Blender app: BLENDER=/path/to/blender npm run 3d:build
 ```

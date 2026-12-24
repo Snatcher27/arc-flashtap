@@ -48,7 +48,7 @@ export default function Hero3D() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/3d/hero.webp"
-        alt="FlashTap card and two FlashTap coins"
+        alt="Two phones: one requests $5.00, the other pays it with a FlashTap coin"
         width={1200}
         height={900}
         fetchPriority="high"
