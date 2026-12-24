@@ -48,10 +48,10 @@ export default function Hero3D() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/3d/hero.webp"
-        alt="FlashTap tap card with two USDC coins"
+        alt="FlashTap card and two FlashTap coins"
         width={1200}
         height={900}
-        fetchpriority="high"
+        fetchPriority="high"
         decoding="async"
         className={`h-full w-full object-contain transition-opacity duration-500 ${live ? "opacity-0" : "opacity-100"}`}
       />
