@@ -14,7 +14,7 @@ export default function InvoiceView({ invoice }) {
         <FileText size={16} className="text-accent" /> Invoice
       </div>
       <dl className="mt-2 space-y-1 text-sm">
-        <div className="flex gap-2"><dt className="w-12 shrink-0 text-subtle">From</dt><dd className="font-semibold text-fg break-words">{invoice.name}</dd></div>
+        {invoice.name && <div className="flex gap-2"><dt className="w-12 shrink-0 text-subtle">From</dt><dd className="font-semibold text-fg break-words">{invoice.name}</dd></div>}
         {invoice.forText && <div className="flex gap-2"><dt className="w-12 shrink-0 text-subtle">For</dt><dd className="text-fg break-words">{invoice.forText}</dd></div>}
         {invoice.due && (
           <div className="flex gap-2">

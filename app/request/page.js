@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useAccount, usePublicClient } from "wagmi";
+import Link from "next/link";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { FileText, QrCode } from "lucide-react";
 import { decodeRequest, encodeRequest, newRequestId } from "@/lib/payload";
@@ -14,6 +15,11 @@ import RequestCard from "@/components/RequestCard";
 import InvoiceView from "@/components/InvoiceView";
 import { decodeInvoice, dueInPast, encodeInvoice, localDay } from "@/lib/invoice";
 import { saveInvoice } from "@/lib/invoices";
+import { TERMS_MAX_BYTES, dueDateToChain, escrowUrl, maxDueDay } from "@/lib/escrow";
+import { errorReason } from "@/lib/errorReason";
+import { useCreateEscrow } from "@/hooks/useCreateEscrow";
+import { useEscrowDeals } from "@/hooks/useEscrowDeals";
+import { EscrowSwitch, TermsCount } from "@/components/EscrowInvoiceFields";
 import InvoiceList from "@/components/InvoiceList";
 import AmountField from "@/components/ui/AmountField";
 import Button from "@/components/ui/Button";
@@ -39,6 +45,12 @@ export default function RequestPage() {
   const [mode, setMode] = useState("quick");
   const [inv, setInv] = useState({ name: null, forText: "", due: "" }); // name null = use the profile name
   const invName = inv.name ?? profile.name;
+  const [wantEscrow, setWantEscrow] = useState(false);
+  const [escrowInvoice, setEscrowInvoice] = useState(null);
+  const createEscrow = useCreateEscrow();
+  const escrowDeals = useEscrowDeals(address);
+  const escrowOn = mode === "invoice" && wantEscrow && !!network.escrow;
+  const escrowLive = escrowInvoice && escrowInvoice.net === network.id ? escrowInvoice : null;
   const live = active && active.request.network === network.id ? active : null;
   const { status, payment } = useMerchantWatch(live?.request, live?.fromBlock);
   const { halt } = loop;
@@ -51,8 +63,35 @@ export default function RequestPage() {
   const parsed = parseUsdc(amount);
   const today = localDay();
   const pastDue = mode === "invoice" && dueInPast(inv.due, today);
+  const maxDue = maxDueDay();
+  const lateDue = escrowOn && inv.due > maxDue;
+  const termsBytes = new TextEncoder().encode(inv.forText.trim()).length;
+  // The plain invoice link holds 140 characters; longer escrow terms must not be cut silently.
+  const forTooLong = mode === "invoice" && !escrowOn && Array.from(inv.forText).length > 140;
+  const blocked = escrowOn
+    ? !inv.due || lateDue || termsBytes < 1 || termsBytes > TERMS_MAX_BYTES
+    : mode === "invoice" && (!invName.trim() || forTooLong);
+
+  async function createEscrowInvoice() {
+    const dueDate = dueDateToChain(inv.due);
+    if (dueDate <= Date.now() / 1000) return toast("That day has already ended (UTC). Pick a later due date.", "error");
+    setCreating(true);
+    const terms = inv.forText.trim();
+    const name = invName.trim();
+    try {
+      const id = await createEscrow({ amount: parsed.value, dueDate, terms });
+      const url = escrowUrl({ net: network.id, id, origin: window.location.origin, name });
+      setEscrowInvoice({ net: network.id, id, url, amount: parsed.value, invoice: { name, forText: terms, due: inv.due } });
+      escrowDeals.refresh();
+    } catch (e) {
+      toast(errorReason(e), "error");
+      escrowDeals.refresh();
+    }
+    setCreating(false);
+  }
 
   async function create() {
+    if (escrowOn) return createEscrowInvoice();
     setCreating(true);
     try {
       const fromBlock = await client.getBlockNumber();
@@ -70,12 +109,30 @@ export default function RequestPage() {
   function reset() {
     loop.stop();
     setActive(null);
+    setEscrowInvoice(null);
     setAmount("");
     setNote("");
     setInv({ name: null, forText: "", due: "" });
   }
 
   if (live && status === "paid") return <PaidOverlay request={live.request} payment={payment} network={network} onNew={reset} />;
+
+  if (escrowLive)
+    return (
+      <Card className="text-center">
+        <InvoiceView invoice={escrowLive.invoice} />
+        <p className="text-sm text-muted">Escrow invoice</p>
+        <p className="text-5xl font-bold tracking-tight">${formatUsdc(escrowLive.amount)}</p>
+        <p className="mb-5 mt-2 text-sm text-subtle">
+          Send the link to your client. Their USDC is locked on Arc until it is released to you, or as the escrow rules say.
+        </p>
+        <RequestCard qrFirst invoice={escrowLive.invoice} link={escrowLive.url} />
+        <Link href={escrowUrl({ net: escrowLive.net, id: escrowLive.id, name: escrowLive.invoice.name })} className="mt-3 flex min-h-12 items-center justify-center text-sm font-semibold text-accent">
+          Open escrow page
+        </Link>
+        <Button variant="ghost" className="w-full" onClick={reset}>New request</Button>
+      </Card>
+    );
 
   if (live)
     return (
@@ -118,25 +175,30 @@ export default function RequestPage() {
               </label>
             ) : (
               <>
+                <EscrowSwitch available={!!network.escrow} on={escrowOn} onChange={setWantEscrow} disabled={creating} />
                 <label className="mt-4 block">
                   <span className="text-sm text-muted">Your name or business</span>
                   <input value={invName} onChange={(e) => setInv({ ...inv, name: e.target.value })} maxLength={40} placeholder="Anuj Studio"
                     className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
                 </label>
-                <label className="mt-4 block">
+                {escrowOn && <p className="mt-4 text-sm text-warn">This is stored on Arc and is public.</p>}
+                <label className={`block ${escrowOn ? "mt-2" : "mt-4"}`}>
                   <span className="text-sm text-muted">For</span>
-                  <textarea value={inv.forText} onChange={(e) => setInv({ ...inv, forText: e.target.value })} maxLength={140} rows={2} placeholder="Logo design, 2 rounds of changes"
+                  <textarea value={inv.forText} onChange={(e) => setInv({ ...inv, forText: e.target.value })} maxLength={escrowOn ? undefined : 140} rows={2} placeholder="Logo design, 2 rounds of changes"
                     className="mt-2 w-full rounded-2xl border border-line bg-field px-4 py-3 text-fg outline-none focus:border-accent" />
                 </label>
+                {escrowOn && <TermsCount bytes={termsBytes} />}
+                {forTooLong && <p className="mt-2 text-sm text-danger">Keep this to 140 characters for an invoice without escrow.</p>}
                 <label className="mt-4 block">
-                  <span className="text-sm text-muted">Due date (optional)</span>
-                  <input type="date" min={today} value={inv.due} aria-invalid={pastDue} onChange={(e) => setInv({ ...inv, due: e.target.value })}
+                  <span className="text-sm text-muted">{escrowOn ? "Due date (work must be sent by)" : "Due date (optional)"}</span>
+                  <input type="date" min={today} max={escrowOn ? maxDue : undefined} required={escrowOn} value={inv.due} aria-invalid={pastDue || lateDue} onChange={(e) => setInv({ ...inv, due: e.target.value })}
                     className="mt-2 min-h-12 w-full rounded-2xl border border-line bg-field px-4 text-fg outline-none focus:border-accent" />
                   {pastDue && <span className="mt-2 block text-sm text-danger">Due date can&apos;t be in the past. Pick today or later.</span>}
+                  {lateDue && <span className="mt-2 block text-sm text-danger">Due date can be at most 364 days from today.</span>}
                 </label>
               </>
             )}
-            <Button className="mt-5 w-full" disabled={!parsed.ok || (mode === "invoice" && !invName.trim()) || pastDue} loading={creating} onClick={create}>
+            <Button className="mt-5 w-full" disabled={!parsed.ok || blocked || pastDue} loading={creating} onClick={create}>
               {mode === "invoice" ? <><FileText size={18} /> Create invoice</> : <><QrCode size={18} /> Create request</>}
             </Button>
           </>
