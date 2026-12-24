@@ -6,6 +6,7 @@ import { useInvoiceStatus } from "@/hooks/useInvoiceStatus";
 import { escrowUrl, statusLabel } from "@/lib/escrow";
 import { formatUsdc } from "@/lib/money";
 import { useNetwork } from "@/lib/network";
+import { useProfile } from "@/hooks/useProfile";
 import Card from "./ui/Card";
 
 // "My invoices": escrow deals from the contract, then what this browser sent, with on-chain paid status.
@@ -21,6 +22,7 @@ export default function InvoiceList({ me }) {
 function EscrowList({ me }) {
   const { network } = useNetwork();
   const { deals, loading, error, refresh } = useEscrowDeals(me);
+  const { name } = useProfile();
   if (!deals.length && !error) return null;
 
   return (
@@ -39,7 +41,7 @@ function EscrowList({ me }) {
               <p className="font-mono">${formatUsdc(deal.amount)}</p>
               <p className="text-xs text-subtle">{statusLabel(deal.status)}</p>
             </div>
-            <Link href={escrowUrl({ net: network.id, id })} className="flex min-h-10 shrink-0 items-center px-2 text-sm font-semibold text-accent">
+            <Link href={escrowUrl({ net: network.id, id, name: deal.freelancer.toLowerCase() === me.toLowerCase() ? name : "" })} className="flex min-h-10 shrink-0 items-center px-2 text-sm font-semibold text-accent">
               Open
             </Link>
           </li>

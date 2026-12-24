@@ -20,7 +20,7 @@ export default function RequestCard({ request, loop, qrFirst = false, invoice = 
   async function share() {
     if (canShare) {
       try {
-        await navigator.share({ title: invoice ? `Invoice from ${invoice.name}` : "FlashTap payment request", text: invoice?.forText || request.note || "Pay me with FlashTap", url });
+        await navigator.share({ title: invoice ? (invoice.name ? `Invoice from ${invoice.name}` : "Invoice") : "FlashTap payment request", text: invoice?.forText || request.note || "Pay me with FlashTap", url });
         return;
       } catch (e) {
         if (e?.name === "AbortError") return;
