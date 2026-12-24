@@ -2,7 +2,7 @@ import { ARBITER_WINDOW_S, REVIEW_WINDOW_S, timeline } from "@/lib/escrow";
 import Steps from "../ui/Steps";
 import { timeText } from "./format";
 
-// Locked → Work sent → Paid / Refunded / Split, and the next deadline that matters.
+// Paid into escrow → Work sent → Paid / Refunded / Split, and the next deadline that matters.
 export default function EscrowTimeline({ deal }) {
   const steps = timeline(deal).map((t) => ({ label: t.at ? `${t.label} · ${timeText(t.at)}` : t.label, state: t.done ? "done" : "todo" }));
   const next =

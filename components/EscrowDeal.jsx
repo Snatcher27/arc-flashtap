@@ -29,13 +29,14 @@ export function EscrowNotice({ title, children }) {
   );
 }
 
-export function PublicText({ label, text }) {
+// Anyone can create a deal into a freelancer's list, so only the freelancer's own work text may become a link.
+export function PublicText({ label, text, link }) {
   if (!text) return null;
   return (
     <div className="flex gap-2">
       <dt className="w-16 shrink-0 text-subtle">{label}</dt>
       <dd className="min-w-0 break-words text-fg">
-        {LINK.test(text) ? <a href={text} target="_blank" rel="noreferrer nofollow" className="text-accent underline">{text}</a> : text}
+        {link && LINK.test(text) ? <a href={text} target="_blank" rel="noreferrer nofollow" className="text-accent underline">{text}</a> : text}
       </dd>
     </div>
   );
@@ -62,12 +63,12 @@ export default function EscrowDeal({ net, id, name }) {
   const freelancerName = nameOf(name, deal.freelancer);
   const role = same(address, deal.freelancer) ? "freelancer" : same(address, deal.client) ? "client" : "other";
   const actions = chainNow === null ? [] : escrowActions(deal, address, chainNow);
-  const unsettled = ["Open", "Funded", "Submitted", "Disputed"].includes(deal.status);
+  const unsettled = ["Funded", "Submitted", "Disputed"].includes(deal.status);
 
   return (
     <Card className="ft-pop">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-muted">Escrow invoice #{id}</p>
+        <p className="text-sm text-muted">Escrow deal #{id}</p>
         <span className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-fg">{statusLabel(deal.status)}</span>
       </div>
       <p className="text-5xl font-bold tracking-tight">${formatUsdc(deal.amount)}</p>
@@ -75,7 +76,7 @@ export default function EscrowDeal({ net, id, name }) {
         <Avatar address={deal.freelancer} size={40} />
         <div className="min-w-0">
           <p className="truncate font-semibold">{freelancerName}{role === "freelancer" && " (you)"}</p>
-          {name && <p className="text-xs text-subtle">Name set by the person requesting. The address below is what counts.</p>}
+          {name && <p className="text-xs text-subtle">Name set by the person who made this link. The address below is what counts.</p>}
         </div>
       </div>
       <p className="mt-4 mb-2 text-sm text-muted">Freelancer&apos;s address</p>
@@ -85,7 +86,7 @@ export default function EscrowDeal({ net, id, name }) {
         <PublicText label="For" text={deal.terms} />
         <div className="flex gap-2"><dt className="w-16 shrink-0 text-subtle">Due</dt><dd className="text-fg">{dueText(deal.dueDate)} (end of day, UTC)</dd></div>
         {deal.client !== zeroAddress && <div className="flex gap-2"><dt className="w-16 shrink-0 text-subtle">Client</dt><dd className="font-mono text-fg">{shortAddress(deal.client)}{role === "client" && " (you)"}</dd></div>}
-        <PublicText label="Work" text={deal.work} />
+        <PublicText label="Work" text={deal.work} link />
         {deal.status !== "Disputed" && <PublicText label="Problem" text={deal.reason} />}
         <PublicText label="Arbiter" text={deal.verdict} />
       </dl>
@@ -98,7 +99,7 @@ export default function EscrowDeal({ net, id, name }) {
       {!address && unsettled ? (
         <Button className="mt-5 w-full" onClick={openConnectModal}>Connect wallet</Button>
       ) : (
-        <EscrowActions net={net} id={id} deal={deal} actions={actions} role={role} freelancerName={freelancerName} chainNow={chainNow} onDone={refresh} />
+        <EscrowActions net={net} id={id} deal={deal} actions={actions} role={role} freelancerName={freelancerName} onDone={refresh} />
       )}
       {address && unsettled && actions.length === 0 && chainNow !== null && (
         <p className="mt-5 text-sm text-subtle">Nothing for this wallet to do right now.</p>
@@ -108,5 +109,5 @@ export default function EscrowDeal({ net, id, name }) {
 }
 
 export function BadLink() {
-  return <EscrowNotice title="This escrow link isn't valid">Check the link with the person who sent it. It should end in a network and an invoice number.</EscrowNotice>;
+  return <EscrowNotice title="This escrow link isn't valid">Check the link with the person who sent it. It should end in a network and a deal number.</EscrowNotice>;
 }

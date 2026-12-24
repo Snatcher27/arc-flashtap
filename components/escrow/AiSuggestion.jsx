@@ -48,7 +48,7 @@ export default function AiSuggestion({ net, id, deal, role, freelancerName, onDo
     setBusy(true);
     setSendError(null);
     try {
-      await send({ action: "propose", id, amount: deal.amount, arg: suggestion.freelancerBps });
+      await send({ action: "propose", id, arg: suggestion.freelancerBps });
       setConfirm(false);
       setProposed(true);
     } catch (e) {

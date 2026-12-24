@@ -38,7 +38,7 @@ function SettleForm({ net, id, deal, onDone, onGone }) {
     setBusy(true);
     setError(null);
     try {
-      await send({ action: "resolve", id, amount: deal.amount, arg: [bps, verdict.trim()] });
+      await send({ action: "resolve", id, arg: [bps, verdict.trim()] });
       toast(`Escrow #${id} settled`);
       setBps(null);
     } catch (e) {
@@ -84,7 +84,7 @@ function Dispute({ net, id, deal, chainNow, onDone, onGone }) {
   return (
     <Card>
       <div className="flex items-center justify-between gap-2">
-        <Link href={escrowUrl({ net, id })} className="text-sm text-accent underline">Escrow invoice #{id}</Link>
+        <Link href={escrowUrl({ net, id })} className="text-sm text-accent underline">Escrow deal #{id}</Link>
         <span className="text-right text-xs font-semibold text-warn">{chainNow === null ? "Reading Arc time…" : fallbackLeft(deal.disputedAt, chainNow)}</span>
       </div>
       <p className="mt-2 text-3xl font-bold tracking-tight">${formatUsdc(deal.amount)}</p>
@@ -93,7 +93,7 @@ function Dispute({ net, id, deal, chainNow, onDone, onGone }) {
       </p>
       <dl className="mt-3 space-y-1 text-sm">
         <PublicText label="For" text={deal.terms} />
-        <PublicText label="Work" text={deal.work} />
+        <PublicText label="Work" text={deal.work} link />
         <PublicText label="Problem" text={deal.reason} />
       </dl>
       <dl className="mt-3 space-y-2 text-sm">
