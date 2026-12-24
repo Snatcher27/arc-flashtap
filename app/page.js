@@ -38,7 +38,7 @@ const AUDIENCES = [
     Icon: Laptop,
     title: "Freelancers paid from abroad",
     problem: "International wires take days, and fees and FX spreads eat into every payment.",
-    answer: "Send a FlashTap invoice link. Your client pays from any chain and you get a verifiable receipt.",
+    answer: "Make a request in Merchant mode and share its link. Your client pays from any chain and you get a verifiable receipt.",
   },
   {
     Icon: Briefcase,
@@ -167,7 +167,7 @@ export default function Landing() {
             <Eyebrow>One app</Eyebrow>
             <H2 className="mt-3">Tap, hire, split or sell. <em>One wallet</em> for all of it.</H2>
             <p className="mt-5 max-w-md text-lg text-muted">
-              Pay from any chain with Circle Gateway, lock a freelancer&apos;s fee in escrow, split a bill, or run a stall with a live Paid screen.
+              Pay from any chain with Circle Gateway, lock a freelancer&apos;s fee in escrow (Arc Testnet only), split a bill, or run a stall with a live Paid screen.
             </p>
             <OpenApp className="mt-8" />
           </div>
