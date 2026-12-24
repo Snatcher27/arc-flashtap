@@ -91,8 +91,9 @@ it is a FlashTap-tagged USDC transfer or a Circle Gateway mint. It is stored in 
 When an escrow has a problem raised, either side can press "Ask AI for a fair split": the server reads the deal from
 the contract, fetches the work link if there is one (https only, public hosts only, size and time capped) and sends the
 brief, the work and the reason, all already public on Arc, to Anthropic's Claude for a suggested split. The suggestion
-is only shown on screen; the server has no wallet key and never sends it on-chain. Calls are limited to 5 per deal per
-hour when Upstash is set up.
+is only shown on screen; the server has no wallet key and never sends it on-chain. If the work link can't be read, the
+suggestion goes ahead without it. With Upstash set up, calls are limited to 5 per deal per hour and 50 per network per
+UTC day. Without Upstash there is no cap on the API key's use.
 The full page is at [/privacy](https://arc-flashtap.vercel.app/privacy).
 
 ## Run it locally

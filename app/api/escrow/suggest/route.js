@@ -3,11 +3,12 @@ import { createPublicClient, http } from "viem";
 import { NETWORKS } from "@/lib/chains";
 import { normalizeDeal } from "@/lib/escrow";
 import { escrowAbi } from "@/lib/escrowAbi";
-import { SafeFetchError, safeFetchText } from "@/lib/safeFetch";
-import { SUGGEST_LIMIT, SUGGEST_WINDOW_S, askForSplit, buildPrompt, isWorkLink, rateLimitKey } from "@/lib/suggest";
-import { countHit, storeReady } from "@/lib/statsStore";
+import { safeFetchText } from "@/lib/safeFetch";
+import { askForSplit, buildPrompt, limitKeys, overLimit, readWork } from "@/lib/suggest";
+import { countHits, storeReady } from "@/lib/statsStore";
 
-export const maxDuration = 60;
+// Work page (8 s at most) plus the model (100 s at most, see SUGGEST_TIMEOUT_MS), with room to spare.
+export const maxDuration = 120;
 
 const ID = /^[1-9]\d{0,9}$/;
 const error = (message, status) => NextResponse.json({ error: message }, { status });
@@ -38,25 +39,19 @@ export async function POST(request) {
   if (deal.status === "None") return error("No escrow with this number", 404);
   if (deal.status !== "Disputed") return error("A suggestion is only offered while a problem is open", 409);
 
-  // Without the store there is no limit; the route still works.
+  // Per deal per hour and per network per day. Without the store there is no limit; the route still works.
   if (storeReady()) {
-    let count;
+    let counts;
     try {
-      count = await countHit(rateLimitKey(net.id, id), SUGGEST_WINDOW_S);
+      counts = await countHits(limitKeys(net.id, id));
     } catch {
       return error("Couldn't check the suggestion limit. Try again.", 503);
     }
-    if (count > SUGGEST_LIMIT) return error("Too many suggestions for this escrow. Try again in an hour.", 429);
+    const limited = overLimit(counts);
+    if (limited) return error(limited, 429);
   }
 
-  let workText = null;
-  if (isWorkLink(deal.work)) {
-    try {
-      workText = (await safeFetchText(deal.work)).text;
-    } catch (e) {
-      return error(e instanceof SafeFetchError ? e.message : "The work link couldn't be read", 422);
-    }
-  }
+  const workText = await readWork(deal.work, (url) => safeFetchText(url));
 
   let suggestion;
   try {
