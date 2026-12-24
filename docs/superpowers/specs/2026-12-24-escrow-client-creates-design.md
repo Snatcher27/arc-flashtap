@@ -3,6 +3,8 @@
 Change to [2026-12-24-escrow-design.md](2026-12-24-escrow-design.md). Owner's words: "Client deal banata hai aur
 usi waqt paisa lock karta hai … Sirf deal banane ka tareeka badlo, baki sab same rakhna."
 
+Plan: [2026-12-24-escrow-client-creates.md](../plans/2026-12-24-escrow-client-creates.md)
+
 ## Intent
 
 Today the freelancer writes an invoice on Arc and the client pays it later. The owner wants the Heldby order: the
