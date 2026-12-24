@@ -160,7 +160,7 @@ Contracts: `cd contracts && forge test` (Foundry; forge-std and OpenZeppelin are
 - Escrow: Arc Testnet only, not yet reviewed from outside. Paid from USDC already on Arc (no Gateway), link and QR
   only (no chirp), no milestones or part payments.
 - Escrow moved to a new contract on Dec 24.
-- Links to deals on the old contract (`0x990920169dfe938385d190f0a4e81838f822763e`) open a different deal id on the new one.
+- Links to deals on the old contract (`0x990920169dfe938385d190f0a4e81838f822763e`) keep the same deal number, which on the new contract is a different deal or none.
 - Any test deals left on the old contract can only be settled by calling it directly.
 - Lose the passkey, lose the wallet. Keep small amounts.
 - Passkey gas is sponsored by Circle's paymaster. If Circle refuses ("sponsorship is not enabled", seen on Arc Testnet

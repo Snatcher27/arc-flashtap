@@ -65,6 +65,7 @@ export default function EscrowDeal({ net, id, name }) {
   const role = same(address, deal.freelancer) ? "freelancer" : same(address, deal.client) ? "client" : "other";
   const actions = chainNow === null ? [] : escrowActions(deal, address, chainNow);
   const unsettled = ["Funded", "Submitted", "Disputed"].includes(deal.status);
+  const canStillSend = chainNow !== null && escrowActions(deal, deal.freelancer, chainNow).includes("submit");
 
   return (
     <Card className="ft-pop">
@@ -97,7 +98,7 @@ export default function EscrowDeal({ net, id, name }) {
       {deal.status === "Disputed" && <EscrowDispute net={net} id={id} deal={deal} freelancerName={freelancerName} role={role} onDone={refresh} />}
       <EscrowRules due={dueText(deal.dueDate)} />
       {/* Only reached in the browser: the deal and the wallet are both read there, so window exists. */}
-      {role === "client" && deal.status === "Funded" && (
+      {role === "client" && canStillSend && (
         <div className="mt-5">
           <p className="mb-3 text-sm text-muted">Send this to the freelancer so they can find the deal.</p>
           <RequestCard link={escrowUrl({ origin: window.location.origin, net, id, name })} title="Your escrow deal on FlashTap" text="I've paid into escrow. Send the work here." />
