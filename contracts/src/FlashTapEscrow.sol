@@ -242,12 +242,14 @@ contract FlashTapEscrow is Ownable2Step, ReentrancyGuard {
         if (proposalOf[id][other] == stored) _settle(id, d, freelancerBps, AGREED);
     }
 
-    /// @notice The arbiter settles a disputed deal at any split, with a short public reason.
+    /// @notice The arbiter settles a disputed deal at any split, with a short public reason (1–500 bytes).
     function resolve(uint256 id, uint16 freelancerBps, string calldata verdict) external nonReentrant {
         Deal storage d = deals[id];
         if (d.status != Status.Disputed) revert WrongStatus();
         if (msg.sender != arbiter) revert NotAllowed();
-        if (freelancerBps > BPS || bytes(verdict).length > MAX_TEXT) revert InvalidParams();
+        if (freelancerBps > BPS || bytes(verdict).length == 0 || bytes(verdict).length > MAX_TEXT) {
+            revert InvalidParams();
+        }
         notes[id].verdict = verdict;
         _settle(id, d, freelancerBps, ARBITER);
     }

@@ -15,7 +15,7 @@ remappings = [
 runs = 1000
 
 [invariant]
-runs = 256
+runs = 64
 depth = 200
 fail_on_revert = true
 

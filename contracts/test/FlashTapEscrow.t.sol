@@ -907,6 +907,8 @@ contract FlashTapEscrowTest is Test {
         escrow.resolve(id, 10_001, VERDICT);
         vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
         escrow.resolve(id, 5000, string(new bytes(501)));
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.resolve(id, 5000, "");
         vm.stopPrank();
         // not Disputed
         uint256 sub = _submitted();

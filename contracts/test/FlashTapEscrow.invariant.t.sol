@@ -8,8 +8,10 @@ import {MockUSDC} from "./FlashTapEscrow.t.sol";
 /// Drives the escrow through random lifecycles across 3 clients and 3 freelancers. Each action
 /// picks a deal in the status it needs and returns early when its other preconditions don't hold,
 /// so every call that reaches the escrow should succeed: an unexpected revert fails the run
-/// (fail_on_revert). The actions that end a deal early (release, claim, refund, resolve) go ahead
-/// only one time in four, so disputes live long enough to reach proposals and the 50/50 fallback.
+/// (fail_on_revert). The dispute actions (dispute, propose, agree, resolve, fallbackSplit) set up
+/// their own deal when none is in the status they need, so every run reaches each of them; and
+/// release, claim and refund go ahead only one time in four, so disputes also live long enough to
+/// see proposals and time pass.
 contract EscrowHandler is Test {
     FlashTapEscrow public escrow;
     MockUSDC public usdc;
@@ -19,6 +21,12 @@ contract EscrowHandler is Test {
     address[3] public freelancers;
     address[2] public strangers;
     address[2] public arbiters; // the escrow's arbiter is always one of these
+
+    // ghosts: what each deal actually paid out, and how often each path ran in this run
+    mapping(uint256 => uint256) public paidToClient;
+    mapping(uint256 => uint256) public paidToFreelancer;
+    uint256 public disputes;
+    uint256[3] public splits; // by `how`: 0 agreed, 1 arbiter, 2 fallback
 
     uint256 constant FUND = 1e15; // more than any client can spend
     uint256 constant UNSETTLED = 2 ** uint256(FlashTapEscrow.Status.Funded)
@@ -71,6 +79,44 @@ contract EscrowHandler is Test {
         return escrow.arbiter();
     }
 
+    function _balances(FlashTapEscrow.Deal memory d) internal view returns (uint256 c, uint256 f) {
+        return (usdc.balanceOf(d.client), usdc.balanceOf(d.freelancer));
+    }
+
+    /// Book what a settling call paid this deal's two parties. If the call ended the deal in a Split,
+    /// count it under `how`; release, claim and refund never do, so their `how` is unused.
+    function _booked(uint256 id, FlashTapEscrow.Deal memory d, uint256 c0, uint256 f0, uint8 how) internal {
+        (uint256 c1, uint256 f1) = _balances(d);
+        paidToClient[id] += c1 - c0;
+        paidToFreelancer[id] += f1 - f0;
+        (FlashTapEscrow.Deal memory now_,,,) = escrow.getDeal(id);
+        if (now_.status == FlashTapEscrow.Status.Split) splits[how]++;
+    }
+
+    /// A new deal, funded and submitted now: its review window is open.
+    function _newSubmitted(uint256 seed) internal returns (uint256 id) {
+        address f = freelancers[seed % 3];
+        vm.prank(f);
+        id = escrow.createInvoice(uint96(bound(seed >> 8, 1, 1_000_000e6)), uint40(block.timestamp + 1 days), "terms");
+        vm.prank(clients[(seed >> 4) % 3]);
+        escrow.fund(id);
+        vm.prank(f);
+        escrow.submitWork(id, "work");
+    }
+
+    /// A disputed deal: one already open if there is one, else a new one disputed now.
+    function _disputed(uint256 seed) internal returns (uint256 id, FlashTapEscrow.Deal memory d) {
+        bool ok;
+        (id, d, ok) = _find(seed, _bit(FlashTapEscrow.Status.Disputed));
+        if (ok) return (id, d);
+        id = _newSubmitted(seed);
+        (d,,,) = escrow.getDeal(id);
+        vm.prank(d.client);
+        escrow.dispute(id, "reason");
+        disputes++;
+        (d,,,) = escrow.getDeal(id);
+    }
+
     function _skip(uint256 seed) internal pure returns (bool) {
         return seed % 4 != 0;
     }
@@ -106,47 +152,75 @@ contract EscrowHandler is Test {
 
     function dispute(uint256 idSeed) external {
         (uint256 id, FlashTapEscrow.Deal memory d, bool ok) = _find(idSeed, _bit(FlashTapEscrow.Status.Submitted));
-        if (!ok) return;
-        if (block.timestamp >= uint256(d.submittedAt) + escrow.REVIEW_WINDOW()) return;
+        if (!ok || block.timestamp >= uint256(d.submittedAt) + escrow.REVIEW_WINDOW()) {
+            id = _newSubmitted(idSeed);
+            (d,,,) = escrow.getDeal(id);
+        }
         vm.prank(d.client);
         escrow.dispute(id, "reason");
+        disputes++;
     }
 
     /// `copy` makes the caller propose the other side's stored value, so agreed splits happen often.
     function propose(uint256 idSeed, bool byClient, uint16 bps, bool copy) external {
-        (uint256 id, FlashTapEscrow.Deal memory d, bool ok) = _find(idSeed, _bit(FlashTapEscrow.Status.Disputed));
-        if (!ok) return;
+        (uint256 id, FlashTapEscrow.Deal memory d) = _disputed(idSeed);
         (,, uint16 cp, uint16 fp) = escrow.getDeal(id);
         uint16 theirs = byClient ? fp : cp;
         bps = copy && theirs != 0 ? theirs - 1 : uint16(bound(bps, 0, 10_000));
+        (uint256 c0, uint256 f0) = _balances(d);
         vm.prank(byClient ? d.client : d.freelancer);
         escrow.proposeSplit(id, bps);
+        _booked(id, d, c0, f0, 0);
+    }
+
+    /// A side accepts the other's standing proposal; if neither side has one, one proposes first.
+    function agree(uint256 idSeed, bool clientAccepts, uint16 bps) external {
+        (uint256 id, FlashTapEscrow.Deal memory d) = _disputed(idSeed);
+        (,, uint16 cp, uint16 fp) = escrow.getDeal(id);
+        if (cp != 0 && fp == 0) clientAccepts = false;
+        if (fp != 0 && cp == 0) clientAccepts = true;
+        (address accepter, address proposer) = clientAccepts ? (d.client, d.freelancer) : (d.freelancer, d.client);
+        uint16 standing = clientAccepts ? fp : cp;
+        if (standing == 0) {
+            bps = uint16(bound(bps, 0, 10_000));
+            vm.prank(proposer);
+            escrow.proposeSplit(id, bps);
+        } else {
+            bps = standing - 1;
+        }
+        (uint256 c0, uint256 f0) = _balances(d);
+        vm.prank(accepter);
+        escrow.proposeSplit(id, bps);
+        _booked(id, d, c0, f0, 0);
     }
 
     function resolve(uint256 idSeed, uint16 bps) external {
-        if (_skip(bps)) return;
-        (uint256 id,, bool ok) = _find(idSeed, _bit(FlashTapEscrow.Status.Disputed));
-        if (!ok) return;
+        (uint256 id, FlashTapEscrow.Deal memory d) = _disputed(idSeed);
+        (uint256 c0, uint256 f0) = _balances(d);
         vm.prank(escrow.arbiter());
         escrow.resolve(id, uint16(bound(bps, 0, 10_000)), "verdict");
+        _booked(id, d, c0, f0, 1);
     }
 
     function fallbackSplit(uint256 idSeed, uint256 who) external {
-        (uint256 id, FlashTapEscrow.Deal memory d, bool ok) = _find(idSeed, _bit(FlashTapEscrow.Status.Disputed));
-        if (!ok) return;
+        (uint256 id, FlashTapEscrow.Deal memory d) = _disputed(idSeed);
         // the arbiter stayed silent: jump to the end of its window, or up to a day past it
         uint256 opens = uint256(d.disputedAt) + escrow.ARBITER_WINDOW();
         if (block.timestamp < opens) vm.warp(opens + (who >> 128) % 1 days);
+        (uint256 c0, uint256 f0) = _balances(d);
         vm.prank(_outsider(who));
         escrow.fallbackSplit(id);
+        _booked(id, d, c0, f0, 2);
     }
 
     function release(uint256 idSeed) external {
         if (_skip(idSeed >> 128)) return;
         (uint256 id, FlashTapEscrow.Deal memory d, bool ok) = _find(idSeed, UNSETTLED);
         if (!ok) return;
+        (uint256 c0, uint256 f0) = _balances(d);
         vm.prank(d.client);
         escrow.release(id);
+        _booked(id, d, c0, f0, 0);
     }
 
     function claim(uint256 idSeed) external {
@@ -154,8 +228,10 @@ contract EscrowHandler is Test {
         (uint256 id, FlashTapEscrow.Deal memory d, bool ok) = _find(idSeed, _bit(FlashTapEscrow.Status.Submitted));
         if (!ok) return;
         if (block.timestamp < uint256(d.submittedAt) + escrow.REVIEW_WINDOW()) return;
+        (uint256 c0, uint256 f0) = _balances(d);
         vm.prank(d.freelancer);
         escrow.claim(id);
+        _booked(id, d, c0, f0, 0);
     }
 
     /// by the freelancer in any unsettled state, or by an outsider once a Funded deal is past due
@@ -168,8 +244,10 @@ contract EscrowHandler is Test {
             if (d.status != FlashTapEscrow.Status.Funded || block.timestamp <= d.dueDate) return;
             caller = _outsider(who);
         }
+        (uint256 c0, uint256 f0) = _balances(d);
         vm.prank(caller);
         escrow.refund(id);
+        _booked(id, d, c0, f0, 0);
     }
 
     function setArbiter(uint256 seed) external {
@@ -239,5 +317,37 @@ contract FlashTapEscrowInvariantTest is Test {
             assertLe(d.freelancerBps, 10_000);
             if (d.status != FlashTapEscrow.Status.Split) assertEq(d.freelancerBps, 0);
         }
+    }
+
+    /// Every settled deal paid out exactly its amount, once, split the way its status says;
+    /// an unsettled deal has paid nothing.
+    function invariant_eachDealPaidExactlyOnce() public view {
+        uint256 n = escrow.dealCount();
+        for (uint256 id = 1; id <= n; id++) {
+            (FlashTapEscrow.Deal memory d,,,) = escrow.getDeal(id);
+            uint256 toC = handler.paidToClient(id);
+            uint256 toF = handler.paidToFreelancer(id);
+            if (d.status == FlashTapEscrow.Status.Released) {
+                assertEq(toF, d.amount);
+                assertEq(toC, 0);
+            } else if (d.status == FlashTapEscrow.Status.Refunded) {
+                assertEq(toC, d.amount);
+                assertEq(toF, 0);
+            } else if (d.status == FlashTapEscrow.Status.Split) {
+                assertEq(toF, uint256(d.amount) * d.freelancerBps / 10_000);
+                assertEq(toC + toF, d.amount);
+            } else {
+                assertEq(toC + toF, 0);
+            }
+        }
+    }
+
+    /// Every run must have reached a dispute and all three kinds of split, or the invariants above
+    /// could pass without ever seeing the dispute paths.
+    function afterInvariant() public view {
+        assertGt(handler.disputes(), 0, "no dispute");
+        assertGt(handler.splits(0), 0, "no agreed split");
+        assertGt(handler.splits(1), 0, "no arbiter ruling");
+        assertGt(handler.splits(2), 0, "no fallback split");
     }
 }
