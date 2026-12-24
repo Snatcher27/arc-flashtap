@@ -159,6 +159,9 @@ Contracts: `cd contracts && forge test` (Foundry; forge-std and OpenZeppelin are
 - Passkey wallets: Arc Testnet only; they pay directly on Arc (no Gateway pay or Bridge yet).
 - Escrow: Arc Testnet only, not yet reviewed from outside. Paid from USDC already on Arc (no Gateway), link and QR
   only (no chirp), no milestones or part payments.
+- Escrow moved to a new contract on Dec 24.
+- Links to deals on the old contract (`0x990920169dfe938385d190f0a4e81838f822763e`) open a different deal id on the new one.
+- Any test deals left on the old contract can only be settled by calling it directly.
 - Lose the passkey, lose the wallet. Keep small amounts.
 - Passkey gas is sponsored by Circle's paymaster. If Circle refuses ("sponsorship is not enabled", seen on Arc Testnet
   with the default policy active), the payment is retried once unsponsored and the wallet pays about $0.01 in USDC.

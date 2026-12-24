@@ -40,9 +40,10 @@ On the laptop receipt screen tap **Share receipt**. Open it on the projector: "V
 Phone A is the freelancer, the laptop is the client.
 
 1. Phone A → **Escrow** → **Get hired** → send the hire link to the laptop.
-2. Laptop: open the link, fill in "Logo design", `$1` and the due date → **Pay into escrow** (approve, then lock) →
-   **Open deal**. Say: "The money is locked on Arc. Neither side has it."
-3. Phone A: **Escrow** → **Open** on the new deal → **Send work** → paste a link.
+2. Laptop: open the link, fill in "Logo design", `$1` and the due date → **Pay into escrow** (approve, then lock).
+   The deal page opens by itself. Say: "The money is locked on Arc. Neither side has it."
+3. Phone A: **Escrow** tab → **Check again** → **Open** on the new deal → **Send work** → paste a link.
+   (Or open the link the client sends from the share card on the deal page.)
 4. Laptop: **Raise a problem** → "Only one version of the logo" → **Ask AI for a fair split** → **Agree to this split**.
 5. Phone A: **Agree to …%** → confirm. Both get their share. Say: "The AI only suggests. It moves no money."
 

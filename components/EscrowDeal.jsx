@@ -3,7 +3,7 @@ import { useAccount } from "wagmi";
 import { useConnectModal } from "@rainbow-me/rainbowkit";
 import { zeroAddress } from "viem";
 import { useEscrowDeal } from "@/hooks/useEscrowDeal";
-import { escrowActions, statusLabel } from "@/lib/escrow";
+import { escrowActions, escrowUrl, statusLabel } from "@/lib/escrow";
 import { NETWORKS } from "@/lib/chains";
 import { shortAddress } from "@/lib/format";
 import { formatUsdc } from "@/lib/money";
@@ -11,6 +11,7 @@ import EscrowActions from "./escrow/EscrowActions";
 import EscrowDispute from "./escrow/EscrowDispute";
 import EscrowRules from "./escrow/EscrowRules";
 import EscrowTimeline from "./escrow/EscrowTimeline";
+import RequestCard from "./RequestCard";
 import { dueText, nameOf, splitText } from "./escrow/format";
 import AddressView from "./ui/AddressView";
 import Avatar from "./ui/Avatar";
@@ -95,6 +96,13 @@ export default function EscrowDeal({ net, id, name }) {
       <EscrowTimeline deal={deal} />
       {deal.status === "Disputed" && <EscrowDispute net={net} id={id} deal={deal} freelancerName={freelancerName} role={role} onDone={refresh} />}
       <EscrowRules due={dueText(deal.dueDate)} />
+      {/* Only reached in the browser: the deal and the wallet are both read there, so window exists. */}
+      {role === "client" && deal.status === "Funded" && (
+        <div className="mt-5">
+          <p className="mb-3 text-sm text-muted">Send this to the freelancer so they can find the deal.</p>
+          <RequestCard link={escrowUrl({ origin: window.location.origin, net, id, name })} title="Your escrow deal on FlashTap" text="I've paid into escrow. Send the work here." />
+        </div>
+      )}
 
       {!address && unsettled ? (
         <Button className="mt-5 w-full" onClick={openConnectModal}>Connect wallet</Button>

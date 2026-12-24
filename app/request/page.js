@@ -16,6 +16,7 @@ import { IDLE, clearDoneFor, clearErrorFor, getPending, pendingFor, setErrorFor,
 import { useCreateEscrow } from "@/hooks/useCreateEscrow";
 import { useEscrowPending } from "@/hooks/useEscrowPending";
 import { useEscrowDeals } from "@/hooks/useEscrowDeals";
+import { GAS_RESERVE } from "@/hooks/usePay";
 import { TermsCount } from "@/components/EscrowInvoiceFields";
 import HireLink from "@/components/escrow/HireLink";
 import InvoiceList from "@/components/InvoiceList";
@@ -130,8 +131,9 @@ function HireForm({ hire, onChange }) {
   const checking = reading && !loaded && !readFailed;
   const [allowance, balance] = loaded ? wallet.data.map((r) => r.result) : [];
   const lockOnly = loaded && nextFundStep(allowance, parsed.value) === "lock";
-  const short = loaded ? needUsdc(balance, parsed.value) : null;
   const passkey = connector?.id === "circlePasskey";
+  // Browser wallets pay Arc gas in USDC, so they need a little more than the deal amount.
+  const short = loaded ? needUsdc(balance, parsed.value, passkey ? 0n : GAS_RESERVE) : null;
   const price = parsed.ok ? ` · $${formatUsdc(parsed.value)}` : "";
 
   const blocked = !freelancer.ok || !parsed.ok || !loaded || !!short || !due || pastDue || lateDue || termsBytes < 1 || termsBytes > TERMS_MAX_BYTES;

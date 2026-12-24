@@ -7,6 +7,7 @@ import { escrowAbi } from "@/lib/escrowAbi";
 import { dealIdFromLogs, needUsdc, nextFundStep } from "@/lib/escrow";
 import { useNetwork } from "@/lib/network";
 import { sendCalls } from "@/lib/sendCalls";
+import { GAS_RESERVE } from "./usePay";
 
 // The client creates an escrow deal and locks the USDC in it: approve first if the allowance is short, then
 // createDeal. A passkey wallet sends both as one batch; a browser wallet asks twice, reported through
@@ -27,8 +28,10 @@ export function useCreateEscrow() {
       client.readContract({ ...usdc, functionName: "allowance", args: [address, escrow] }),
       client.readContract({ ...usdc, functionName: "balanceOf", args: [address] }),
     ]);
+    // Passkey wallets send sponsored user operations, so they need no USDC kept back for gas.
+    const passkey = connector.id === "circlePasskey";
     // No wallet prompt for a deal the client can't cover.
-    const short = needUsdc(balance, amount);
+    const short = needUsdc(balance, amount, passkey ? 0n : GAS_RESERVE);
     if (short) throw new Error(short);
     const calls =
       nextFundStep(allowance, amount) === "approve"
@@ -36,7 +39,6 @@ export function useCreateEscrow() {
         : [create];
     // A dry run first, so a refusal (e.g. the due date just passed) comes back with the contract's reason.
     const check = (call) => client.call({ account: address, to: call.to, data: call.data });
-    const passkey = connector.id === "circlePasskey";
 
     let sent = false; // the create itself has gone out: from here the deal may exist
     let receipt;
