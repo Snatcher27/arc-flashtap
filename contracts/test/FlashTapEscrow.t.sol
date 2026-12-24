@@ -4,6 +4,8 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Errors} from "@openzeppelin/contracts/interfaces/draft-IERC6093.sol";
+import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {FlashTapEscrow} from "../src/FlashTapEscrow.sol";
 
 contract MockUSDC is ERC20("USD Coin", "USDC") {
@@ -38,6 +40,13 @@ contract FlashTapEscrowTest is Test {
     event WorkSubmitted(uint256 indexed id, string work);
     event Released(uint256 indexed id, uint256 amount, bool claimed);
     event Refunded(uint256 indexed id, uint256 amount);
+    event Disputed(uint256 indexed id, string reason);
+    event SplitProposed(uint256 indexed id, address indexed by, uint16 freelancerBps);
+    event Settled(uint256 indexed id, uint256 toFreelancer, uint256 toClient, uint8 how);
+    event ArbiterChanged(address indexed previousArbiter, address indexed newArbiter);
+
+    string constant REASON = "Only one logo variant was delivered";
+    string constant VERDICT = "Two of three variants delivered";
 
     function setUp() public {
         usdc = new MockUSDC();
@@ -225,7 +234,9 @@ contract FlashTapEscrowTest is Test {
         address payer = makeAddr("payer");
         usdc.mint(payer, START);
         vm.prank(payer);
-        vm.expectRevert();
+        vm.expectRevert(
+            abi.encodeWithSelector(IERC20Errors.ERC20InsufficientAllowance.selector, address(escrow), 0, AMOUNT)
+        );
         escrow.fund(id);
         _assertStatus(id, FlashTapEscrow.Status.Open);
         assertEq(_deal(id).client, address(0));
@@ -539,11 +550,15 @@ contract FlashTapEscrowTest is Test {
         vm.prank(freelancer);
         escrow.cancel(cancelled);
 
+        uint256 split = _disputed();
+        vm.prank(arbiter);
+        escrow.resolve(split, 5000, VERDICT);
+
         uint256 escrowBalance = usdc.balanceOf(address(escrow));
         uint256 clientBalance = usdc.balanceOf(client);
         uint256 freelancerBalance = usdc.balanceOf(freelancer);
 
-        uint256[3] memory ids = [released, refunded, cancelled];
+        uint256[4] memory ids = [released, refunded, cancelled, split];
         for (uint256 i; i < ids.length; i++) {
             _expectAllWrongStatus(ids[i]);
         }
@@ -557,6 +572,7 @@ contract FlashTapEscrowTest is Test {
         _assertStatus(released, FlashTapEscrow.Status.Released);
         _assertStatus(refunded, FlashTapEscrow.Status.Refunded);
         _assertStatus(cancelled, FlashTapEscrow.Status.Cancelled);
+        _assertStatus(split, FlashTapEscrow.Status.Split);
         assertEq(usdc.balanceOf(address(escrow)), escrowBalance);
         assertEq(usdc.balanceOf(client), clientBalance);
         assertEq(usdc.balanceOf(freelancer), freelancerBalance);
@@ -592,6 +608,479 @@ contract FlashTapEscrowTest is Test {
         vm.prank(stranger);
         vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
         escrow.refund(id);
+
+        _expectDisputeFnsWrongStatus(id);
+    }
+
+    /// dispute, proposeSplit, resolve and fallbackSplit, each by a party allowed to call it
+    function _expectDisputeFnsWrongStatus(uint256 id) internal {
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.dispute(id, REASON);
+
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.proposeSplit(id, 5000);
+        vm.prank(freelancer);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.proposeSplit(id, 5000);
+
+        vm.prank(arbiter);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.resolve(id, 5000, VERDICT);
+
+        vm.prank(stranger);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.fallbackSplit(id);
+    }
+
+    // ---------------------------------------------------------------- Task 1 review follow-ups
+
+    function test_refund_byClient_afterDue() public {
+        uint256 id = _funded();
+        vm.warp(due + 1);
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Refunded(id, AMOUNT);
+        vm.prank(client);
+        escrow.refund(id);
+        _assertStatus(id, FlashTapEscrow.Status.Refunded);
+        assertEq(usdc.balanceOf(client), START);
+        assertEq(usdc.balanceOf(freelancer), START);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    function test_release_byClient_afterDue() public {
+        // Funded, no work, past the due date: the client may still choose to pay
+        uint256 a = _funded();
+        // Submitted, past the due date and the review window
+        uint256 b = _submitted();
+        vm.warp(due + 30 days);
+        vm.startPrank(client);
+        escrow.release(a);
+        escrow.release(b);
+        vm.stopPrank();
+        _assertStatus(a, FlashTapEscrow.Status.Released);
+        _assertStatus(b, FlashTapEscrow.Status.Released);
+        assertEq(usdc.balanceOf(freelancer), START + 2 * uint256(AMOUNT));
+        assertEq(usdc.balanceOf(client), START - 2 * uint256(AMOUNT));
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    // ---------------------------------------------------------------- dispute
+
+    function _dispute(uint256 id) internal {
+        vm.prank(client);
+        escrow.dispute(id, REASON);
+    }
+
+    function _disputed() internal returns (uint256 id) {
+        id = _submitted();
+        _dispute(id);
+    }
+
+    function test_dispute_onlyClient_onlyInWindow() public {
+        uint256 id = _submitted();
+        uint256 end = uint256(_deal(id).submittedAt) + escrow.REVIEW_WINDOW();
+
+        vm.prank(freelancer);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.dispute(id, REASON);
+        vm.prank(stranger);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.dispute(id, REASON);
+        vm.prank(arbiter);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.dispute(id, REASON);
+
+        // a reason of 0 and 501 bytes
+        vm.startPrank(client);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.dispute(id, "");
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.dispute(id, string(new bytes(501)));
+        vm.stopPrank();
+
+        // a Funded deal has no work to dispute
+        uint256 funded = _freshFunded();
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.dispute(funded, REASON);
+
+        // the window closes at exactly submittedAt + 3 days
+        vm.warp(end);
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.TooLate.selector);
+        escrow.dispute(id, REASON);
+        _assertStatus(id, FlashTapEscrow.Status.Submitted);
+    }
+
+    function test_dispute_setsDisputedAndReason() public {
+        uint256 id = _submitted();
+        vm.warp(block.timestamp + 1 days);
+        string memory reason = string(new bytes(500));
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Disputed(id, reason);
+        vm.prank(client);
+        escrow.dispute(id, reason);
+        (FlashTapEscrow.Deal memory d, FlashTapEscrow.Notes memory n,,) = escrow.getDeal(id);
+        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Disputed));
+        assertEq(d.disputedAt, block.timestamp);
+        assertEq(n.reason, reason);
+        assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
+
+        // a second dispute
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.dispute(id, REASON);
+    }
+
+    /// One second before the window ends only dispute works; at the end only claim does.
+    function test_dispute_andClaim_neverOverlap() public {
+        uint256 a = _submitted();
+        uint256 b = _submitted();
+        uint256 end = uint256(_deal(a).submittedAt) + escrow.REVIEW_WINDOW();
+        assertEq(_deal(b).submittedAt, _deal(a).submittedAt);
+
+        vm.warp(end - 1);
+        vm.prank(freelancer);
+        vm.expectRevert(FlashTapEscrow.TooEarly.selector);
+        escrow.claim(a);
+        _dispute(b);
+        _assertStatus(b, FlashTapEscrow.Status.Disputed);
+
+        vm.warp(end);
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.TooLate.selector);
+        escrow.dispute(a, REASON);
+        vm.prank(freelancer);
+        escrow.claim(a);
+        _assertStatus(a, FlashTapEscrow.Status.Released);
+    }
+
+    function test_dispute_blocksClaim() public {
+        uint256 id = _disputed();
+        vm.warp(block.timestamp + 30 days);
+        vm.prank(freelancer);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.claim(id);
+        _assertStatus(id, FlashTapEscrow.Status.Disputed);
+        assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
+    }
+
+    function test_release_stillWorksWhileDisputed() public {
+        uint256 id = _disputed();
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Released(id, AMOUNT, false);
+        vm.prank(client);
+        escrow.release(id);
+        _assertStatus(id, FlashTapEscrow.Status.Released);
+        assertEq(usdc.balanceOf(freelancer), START + AMOUNT);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+        _expectDisputeFnsWrongStatus(id);
+    }
+
+    function test_refund_byFreelancer_whileDisputed() public {
+        uint256 id = _disputed();
+        // only the freelancer: the client can't take back a disputed deal alone
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.refund(id);
+        vm.prank(freelancer);
+        escrow.refund(id);
+        _assertStatus(id, FlashTapEscrow.Status.Refunded);
+        assertEq(usdc.balanceOf(client), START);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    // ---------------------------------------------------------------- proposeSplit
+
+    function test_proposeSplit_matchSettles() public {
+        uint256 id = _disputed();
+        vm.expectEmit(true, true, false, true, address(escrow));
+        emit SplitProposed(id, client, 7000);
+        vm.prank(client);
+        escrow.proposeSplit(id, 7000);
+        _assertStatus(id, FlashTapEscrow.Status.Disputed);
+
+        vm.expectEmit(true, true, false, true, address(escrow));
+        emit SplitProposed(id, freelancer, 7000);
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Settled(id, 175e6, 75e6, 0);
+        vm.prank(freelancer);
+        escrow.proposeSplit(id, 7000);
+
+        (FlashTapEscrow.Deal memory d,, uint16 cp, uint16 fp) = escrow.getDeal(id);
+        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Split));
+        assertEq(d.freelancerBps, 7000);
+        assertEq(cp, 7001);
+        assertEq(fp, 7001);
+        assertEq(usdc.balanceOf(freelancer), START + 175e6);
+        assertEq(usdc.balanceOf(client), START - AMOUNT + 75e6);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    function test_proposeSplit_mismatchWaits() public {
+        uint256 id = _disputed();
+        vm.prank(client);
+        escrow.proposeSplit(id, 7000);
+        vm.prank(freelancer);
+        escrow.proposeSplit(id, 6000);
+        (FlashTapEscrow.Deal memory d,, uint16 cp, uint16 fp) = escrow.getDeal(id);
+        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Disputed));
+        assertEq(cp, 7001);
+        assertEq(fp, 6001);
+        assertEq(usdc.balanceOf(address(escrow)), AMOUNT);
+
+        // a side agreeing with itself settles nothing
+        vm.prank(client);
+        escrow.proposeSplit(id, 7000);
+        _assertStatus(id, FlashTapEscrow.Status.Disputed);
+
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Settled(id, 175e6, 75e6, 0);
+        vm.prank(freelancer);
+        escrow.proposeSplit(id, 7000);
+        _assertStatus(id, FlashTapEscrow.Status.Split);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    function test_proposeSplit_rejects() public {
+        uint256 id = _disputed();
+        vm.prank(stranger);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.proposeSplit(id, 5000);
+        vm.prank(arbiter);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.proposeSplit(id, 5000);
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.proposeSplit(id, 10_001);
+
+        // not Disputed
+        uint256 sub = _submitted();
+        vm.prank(client);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.proposeSplit(sub, 5000);
+        uint256 funded = _funded();
+        vm.prank(freelancer);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.proposeSplit(funded, 5000);
+
+        (,, uint16 cp, uint16 fp) = escrow.getDeal(id);
+        assertEq(cp, 0);
+        assertEq(fp, 0);
+    }
+
+    /// Both sides agree on any share, 0 and 10000 included; nothing is left behind.
+    function testFuzz_proposeSplit_match(uint96 amount, uint16 bps) public {
+        amount = uint96(bound(amount, 1, START));
+        bps = uint16(bound(bps, 0, 10_000));
+        vm.prank(freelancer);
+        uint256 id = escrow.createInvoice(amount, due, TERMS);
+        _fund(id);
+        vm.prank(freelancer);
+        escrow.submitWork(id, WORK);
+        _dispute(id);
+        vm.prank(freelancer);
+        escrow.proposeSplit(id, bps);
+        vm.prank(client);
+        escrow.proposeSplit(id, bps);
+        uint256 toFreelancer = uint256(amount) * bps / 10_000;
+        assertEq(usdc.balanceOf(freelancer), START + toFreelancer);
+        assertEq(usdc.balanceOf(client), START - toFreelancer);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+        _assertStatus(id, FlashTapEscrow.Status.Split);
+    }
+
+    // ---------------------------------------------------------------- resolve
+
+    function test_resolve_onlyArbiter_anySplit() public {
+        uint256 id = _disputed();
+        address[4] memory notArbiter = [client, freelancer, owner, stranger];
+        for (uint256 i; i < notArbiter.length; i++) {
+            vm.prank(notArbiter[i]);
+            vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+            escrow.resolve(id, 5000, VERDICT);
+        }
+        vm.startPrank(arbiter);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.resolve(id, 10_001, VERDICT);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.resolve(id, 5000, string(new bytes(501)));
+        vm.stopPrank();
+        // not Disputed
+        uint256 sub = _submitted();
+        vm.prank(arbiter);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.resolve(sub, 5000, VERDICT);
+
+        // 0: all back to the client
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Settled(id, 0, AMOUNT, 1);
+        vm.prank(arbiter);
+        escrow.resolve(id, 0, VERDICT);
+        (FlashTapEscrow.Deal memory d, FlashTapEscrow.Notes memory n,,) = escrow.getDeal(id);
+        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Split));
+        assertEq(d.freelancerBps, 0);
+        assertEq(n.verdict, VERDICT);
+
+        // 10000: all to the freelancer; a 500-byte verdict fits
+        _dispute(sub);
+        string memory verdict = string(new bytes(500));
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Settled(sub, AMOUNT, 0, 1);
+        vm.prank(arbiter);
+        escrow.resolve(sub, 10_000, verdict);
+        (, n,,) = escrow.getDeal(sub);
+        assertEq(n.verdict, verdict);
+
+        // so far: client got 250 back, freelancer got 250
+        assertEq(usdc.balanceOf(client), START - AMOUNT);
+        assertEq(usdc.balanceOf(freelancer), START + AMOUNT);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+
+        // 3333 on an amount that doesn't divide: the freelancer's share rounds down, the client gets the rest
+        vm.prank(freelancer);
+        uint256 odd = escrow.createInvoice(7, due, TERMS);
+        _fund(odd);
+        vm.prank(freelancer);
+        escrow.submitWork(odd, WORK);
+        _dispute(odd);
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Settled(odd, 2, 5, 1);
+        vm.prank(arbiter);
+        escrow.resolve(odd, 3333, VERDICT);
+        assertEq(usdc.balanceOf(freelancer), START + AMOUNT + 2);
+        assertEq(usdc.balanceOf(client), START - AMOUNT - 2);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    function test_resolve_overridesProposals() public {
+        uint256 id = _disputed();
+        vm.prank(client);
+        escrow.proposeSplit(id, 2000);
+        vm.prank(freelancer);
+        escrow.proposeSplit(id, 9000);
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Settled(id, 83_325_000, 166_675_000, 1);
+        vm.prank(arbiter);
+        escrow.resolve(id, 3333, VERDICT);
+        assertEq(_deal(id).freelancerBps, 3333);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    // ---------------------------------------------------------------- fallbackSplit
+
+    function test_fallbackSplit_timing() public {
+        uint256 id = _disputed();
+        uint256 opens = uint256(_deal(id).disputedAt) + escrow.ARBITER_WINDOW();
+        vm.warp(opens - 1);
+        vm.prank(stranger);
+        vm.expectRevert(FlashTapEscrow.TooEarly.selector);
+        escrow.fallbackSplit(id);
+        _assertStatus(id, FlashTapEscrow.Status.Disputed);
+
+        vm.warp(opens);
+        vm.expectEmit(true, false, false, true, address(escrow));
+        emit Settled(id, 125e6, 125e6, 2);
+        vm.prank(stranger);
+        escrow.fallbackSplit(id);
+        FlashTapEscrow.Deal memory d = _deal(id);
+        assertEq(uint8(d.status), uint8(FlashTapEscrow.Status.Split));
+        assertEq(d.freelancerBps, 5000);
+        assertEq(usdc.balanceOf(freelancer), START + 125e6);
+        assertEq(usdc.balanceOf(client), START - 125e6);
+        assertEq(usdc.balanceOf(stranger), START);
+        assertEq(usdc.balanceOf(address(escrow)), 0);
+    }
+
+    function test_arbiter_canStillResolve_afterArbiterWindow() public {
+        uint256 id = _disputed();
+        vm.warp(block.timestamp + 30 days);
+        vm.prank(arbiter);
+        escrow.resolve(id, 8000, VERDICT);
+        assertEq(_deal(id).freelancerBps, 8000);
+        vm.prank(stranger);
+        vm.expectRevert(FlashTapEscrow.WrongStatus.selector);
+        escrow.fallbackSplit(id);
+    }
+
+    // ---------------------------------------------------------------- arbiter and owner
+
+    function test_setArbiter_onlyOwner_newArbiterResolves_oldCannot() public {
+        address next = makeAddr("next arbiter");
+        address[4] memory notOwner = [client, freelancer, arbiter, stranger];
+        for (uint256 i; i < notOwner.length; i++) {
+            vm.prank(notOwner[i]);
+            vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, notOwner[i]));
+            escrow.setArbiter(next);
+        }
+        vm.prank(owner);
+        vm.expectRevert(FlashTapEscrow.InvalidParams.selector);
+        escrow.setArbiter(address(0));
+        assertEq(escrow.arbiter(), arbiter);
+
+        vm.expectEmit(true, true, false, false, address(escrow));
+        emit ArbiterChanged(arbiter, next);
+        vm.prank(owner);
+        escrow.setArbiter(next);
+        assertEq(escrow.arbiter(), next);
+
+        uint256 id = _disputed();
+        vm.prank(arbiter);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.resolve(id, 5000, VERDICT);
+        vm.prank(next);
+        escrow.resolve(id, 5000, VERDICT);
+        _assertStatus(id, FlashTapEscrow.Status.Split);
+        assertEq(usdc.balanceOf(next), 0);
+    }
+
+    function test_owner_cannotMoveFunds() public {
+        uint256 funded = _funded();
+        uint256 submitted = _submitted();
+        uint256 disputed = _disputed();
+        uint256 escrowBalance = usdc.balanceOf(address(escrow));
+        assertEq(escrowBalance, 3 * uint256(AMOUNT));
+
+        uint256[3] memory ids = [funded, submitted, disputed];
+        vm.startPrank(owner);
+        for (uint256 i; i < ids.length; i++) {
+            vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+            escrow.release(ids[i]);
+            vm.expectRevert();
+            escrow.claim(ids[i]);
+            vm.expectRevert();
+            escrow.refund(ids[i]);
+            vm.expectRevert();
+            escrow.proposeSplit(ids[i], 10_000);
+            vm.expectRevert();
+            escrow.resolve(ids[i], 10_000, VERDICT);
+            vm.expectRevert();
+            escrow.fallbackSplit(ids[i]);
+            vm.expectRevert();
+            escrow.dispute(ids[i], REASON);
+        }
+        // the ones whose reason matters
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.claim(submitted);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.refund(submitted);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.refund(disputed);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.proposeSplit(disputed, 10_000);
+        vm.expectRevert(FlashTapEscrow.NotAllowed.selector);
+        escrow.resolve(disputed, 10_000, VERDICT);
+        vm.expectRevert(FlashTapEscrow.TooEarly.selector);
+        escrow.fallbackSplit(disputed);
+        vm.stopPrank();
+
+        assertEq(usdc.balanceOf(address(escrow)), escrowBalance);
+        assertEq(usdc.balanceOf(owner), 0);
+        _assertStatus(funded, FlashTapEscrow.Status.Funded);
+        _assertStatus(submitted, FlashTapEscrow.Status.Submitted);
+        _assertStatus(disputed, FlashTapEscrow.Status.Disputed);
     }
 
     // ---------------------------------------------------------------- invariants

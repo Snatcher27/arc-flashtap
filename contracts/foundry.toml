@@ -14,6 +14,11 @@ remappings = [
 [fuzz]
 runs = 1000
 
+[invariant]
+runs = 256
+depth = 200
+fail_on_revert = true
+
 [rpc_endpoints]
 arc_testnet = "https://rpc.testnet.arc.io"
 arc = "https://rpc.mainnet.arc.io"

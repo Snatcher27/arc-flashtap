@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.24;
+pragma solidity 0.8.30;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
@@ -9,8 +9,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
 
 /// @title FlashTap escrow invoices
 /// @notice A freelancer writes the terms on-chain; anyone else funds the invoice and becomes its
-///         client. The money leaves only to the deal's client or freelancer: by release, claim
-///         or refund.
+///         client. The money leaves only to the deal's client or freelancer: by release, claim,
+///         refund, a split both sides agree to, the arbiter's ruling, or a 50/50 fallback.
 /// @dev Based on HeldbyEscrow v2 (github.com/anshxft/heldby, MIT). The owner can change the
 ///      arbiter but can never move funds. Everything the app shows is readable from state
 ///      (getDeal / dealsOf), so no log scanning is needed.
@@ -73,12 +73,21 @@ contract FlashTapEscrow is Ownable2Step, ReentrancyGuard {
     event WorkSubmitted(uint256 indexed id, string work);
     event Released(uint256 indexed id, uint256 amount, bool claimed);
     event Refunded(uint256 indexed id, uint256 amount);
+    event Disputed(uint256 indexed id, string reason);
+    event SplitProposed(uint256 indexed id, address indexed by, uint16 freelancerBps);
+    /// @param how 0 = agreed by both sides, 1 = the arbiter's ruling, 2 = the 50/50 fallback
+    event Settled(uint256 indexed id, uint256 toFreelancer, uint256 toClient, uint8 how);
+    event ArbiterChanged(address indexed previousArbiter, address indexed newArbiter);
 
     error InvalidParams();
     error NotAllowed();
     error WrongStatus();
     error TooEarly();
     error TooLate();
+
+    uint8 private constant AGREED = 0;
+    uint8 private constant ARBITER = 1;
+    uint8 private constant FALLBACK = 2;
 
     constructor(IERC20 usdc_, address arbiter_, address owner_) Ownable(_nonZero(owner_)) {
         if (address(usdc_) == address(0) || arbiter_ == address(0)) revert InvalidParams();
@@ -199,6 +208,76 @@ contract FlashTapEscrow is Ownable2Step, ReentrancyGuard {
         uint256 amount = d.amount;
         usdc.safeTransfer(d.client, amount);
         emit Refunded(id, amount);
+    }
+
+    /// @notice Client raises a problem with the submitted work, while the review window is open.
+    ///         Ends the freelancer's right to claim; the deal now settles by a split (or release / refund).
+    function dispute(uint256 id, string calldata reason) external {
+        Deal storage d = deals[id];
+        if (d.status != Status.Submitted) revert WrongStatus();
+        if (msg.sender != d.client) revert NotAllowed();
+        // strict: at submittedAt + REVIEW_WINDOW claim opens, so the two never overlap
+        if (block.timestamp >= uint256(d.submittedAt) + REVIEW_WINDOW) revert TooLate();
+        if (bytes(reason).length == 0 || bytes(reason).length > MAX_TEXT) revert InvalidParams();
+        d.status = Status.Disputed;
+        d.disputedAt = uint40(block.timestamp);
+        notes[id].reason = reason;
+        emit Disputed(id, reason);
+    }
+
+    /// @notice Either side proposes the freelancer's share; replaces the caller's earlier proposal.
+    ///         When it equals the other side's proposal, the deal pays out at that split.
+    ///         To accept the other side's split, propose the same value.
+    function proposeSplit(uint256 id, uint16 freelancerBps) external nonReentrant {
+        Deal storage d = deals[id];
+        if (d.status != Status.Disputed) revert WrongStatus();
+        address other;
+        if (msg.sender == d.client) other = d.freelancer;
+        else if (msg.sender == d.freelancer) other = d.client;
+        else revert NotAllowed();
+        if (freelancerBps > BPS) revert InvalidParams();
+        uint16 stored = freelancerBps + 1;
+        proposalOf[id][msg.sender] = stored;
+        emit SplitProposed(id, msg.sender, freelancerBps);
+        if (proposalOf[id][other] == stored) _settle(id, d, freelancerBps, AGREED);
+    }
+
+    /// @notice The arbiter settles a disputed deal at any split, with a short public reason.
+    function resolve(uint256 id, uint16 freelancerBps, string calldata verdict) external nonReentrant {
+        Deal storage d = deals[id];
+        if (d.status != Status.Disputed) revert WrongStatus();
+        if (msg.sender != arbiter) revert NotAllowed();
+        if (freelancerBps > BPS || bytes(verdict).length > MAX_TEXT) revert InvalidParams();
+        notes[id].verdict = verdict;
+        _settle(id, d, freelancerBps, ARBITER);
+    }
+
+    /// @notice If the arbiter hasn't ruled ARBITER_WINDOW after the dispute, anyone may split it 50/50.
+    function fallbackSplit(uint256 id) external nonReentrant {
+        Deal storage d = deals[id];
+        if (d.status != Status.Disputed) revert WrongStatus();
+        if (block.timestamp < uint256(d.disputedAt) + ARBITER_WINDOW) revert TooEarly();
+        _settle(id, d, BPS / 2, FALLBACK);
+    }
+
+    /// @notice Replace the arbiter. The owner can do this and nothing else: it can never move funds.
+    function setArbiter(address newArbiter) external onlyOwner {
+        if (newArbiter == address(0)) revert InvalidParams();
+        emit ArbiterChanged(arbiter, newArbiter);
+        arbiter = newArbiter;
+    }
+
+    /// @dev The one payout path for splits. The freelancer's share rounds down; the client gets the rest,
+    ///      so the whole amount always leaves. Zero transfers are skipped.
+    function _settle(uint256 id, Deal storage d, uint16 freelancerBps, uint8 how) private {
+        d.status = Status.Split;
+        d.freelancerBps = freelancerBps;
+        uint256 amount = d.amount;
+        uint256 toFreelancer = amount * freelancerBps / BPS;
+        uint256 toClient = amount - toFreelancer;
+        if (toFreelancer != 0) usdc.safeTransfer(d.freelancer, toFreelancer);
+        if (toClient != 0) usdc.safeTransfer(d.client, toClient);
+        emit Settled(id, toFreelancer, toClient, how);
     }
 
     function _payFreelancer(uint256 id, Deal storage d, bool claimed) private {
