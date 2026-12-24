@@ -4,8 +4,8 @@ import { NETWORKS } from "@/lib/chains";
 import { normalizeDeal } from "@/lib/escrow";
 import { escrowAbi } from "@/lib/escrowAbi";
 import { safeFetchText } from "@/lib/safeFetch";
-import { askForSplit, buildPrompt, limitKeys, overLimit, readWork } from "@/lib/suggest";
-import { countHits, storeReady } from "@/lib/statsStore";
+import { askForSplit, buildPrompt, checkLimits, readWork } from "@/lib/suggest";
+import { countHit, storeReady } from "@/lib/statsStore";
 
 // Work page (8 s at most) plus the model (100 s at most, see SUGGEST_TIMEOUT_MS), with room to spare.
 export const maxDuration = 120;
@@ -41,21 +41,20 @@ export async function POST(request) {
 
   // Per deal per hour and per network per day. Without the store there is no limit; the route still works.
   if (storeReady()) {
-    let counts;
+    let limited;
     try {
-      counts = await countHits(limitKeys(net.id, id));
+      limited = await checkLimits(net.id, id, countHit);
     } catch {
       return error("Couldn't check the suggestion limit. Try again.", 503);
     }
-    const limited = overLimit(counts);
     if (limited) return error(limited, 429);
   }
 
-  const workText = await readWork(deal.work, (url) => safeFetchText(url));
+  const { workText, notRead } = await readWork(deal.work, (url) => safeFetchText(url));
 
   let suggestion;
   try {
-    suggestion = await askForSplit({ apiKey, prompt: buildPrompt({ terms: deal.terms, work: deal.work, workText, reason: deal.reason }) });
+    suggestion = await askForSplit({ apiKey, prompt: buildPrompt({ terms: deal.terms, work: deal.work, workText, workNotRead: notRead, reason: deal.reason }) });
   } catch (e) {
     console.error("escrow suggest:", e.message);
     return error("The AI didn't answer. Try again in a minute.", 502);
